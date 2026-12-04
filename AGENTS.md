@@ -6,6 +6,10 @@ crystal, active nematics, etc.), used by researchers to produce results they
 publish on. Correctness of numerics is the top priority — more important than
 style, coverage of edge cases, or speed of changes.
 
+## Data control
+
+**Vidar keeps control of where his data is.** Never leave his data where he can't see it or delete it himself. No pull requests (GitHub keeps a ref the owner can't delete), no forks or gists, nothing new pushed to Git LFS without thinking (the owner can't delete LFS files either), and nothing published or uploaded to another service without his yes. Backups and exports go in a named Dropbox folder or the scratchpad, and he's told where. The full rule is "Vidar keeps control of where his data is" in the vault's root `AGENTS.md`.
+
 ## Testing
 
 Don't run the test suite (`pytest`) locally. The maintainer pushes to GitHub and lets CI run the
