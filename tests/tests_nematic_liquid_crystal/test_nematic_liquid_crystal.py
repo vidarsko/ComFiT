@@ -87,7 +87,34 @@ class TestNematicLiquidCrystal(unittest.TestCase):
         self.assertAlmostEqual(xpos[1], 2 * nem.xmax / 3, delta=1)
         self.assertAlmostEqual(ypos[1], nem.ymax / 2, delta=1)
 
+    def test_disclination_velocity_translation_3D(self):
+        """A rigidly translated Q must give back the translation velocity"""
+        nem = cf.NematicLiquidCrystal(3, xRes=32, yRes=32, zRes=8, dx=1, dy=1, dz=1)
+        velocity = [0.3, -0.2, 0]
+        q = 2*np.pi/32
 
+        def Q(t):
+            a = 0.5*np.sin(q*(nem.x - velocity[0]*t)) + 0*nem.y + 0*nem.z
+            b = 0.5*np.sin(q*(nem.y - velocity[1]*t)) + 0*nem.x + 0*nem.z
+            return np.array([a + 1/6, b, 0*a, -a + 1/6, 0*a])
+
+        delta_t = 1e-4
+        nem.Q = Q(0)
+        nem.Q_f = nem.fft(nem.Q)
+        nodes = nem.calc_disclination_nodes(dt_Q=(Q(delta_t) - Q(-delta_t))/(2*delta_t))
+
+        self.assertGreater(len(nodes), 0)
+        for node in nodes:
+            np.testing.assert_allclose(node['velocity'], velocity, atol=1e-5)
+
+    def test_plot_field_velocity_and_director_colormaps(self):
+        """The custom colormaps must work with matplotlib"""
+        nem = cf.NematicLiquidCrystal(2, xRes=16, yRes=16, plot_lib='matplotlib')
+        nem.conf_initial_condition_ordered(noise_strength=0.01)
+        S, director = nem.calc_order_and_director()
+        for colormap in ['viridis', 'bluewhitered', 'sunburst']:
+            with self.subTest(colormap=colormap):
+                nem.plot_field_velocity_and_director(S, np.full((2, 16, 16), 0.1), director, colormap=colormap)
 
 
 if __name__ == '__main__':

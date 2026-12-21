@@ -7,7 +7,7 @@ from collections import Counter
 def tool_multinom(
         *args: int
         ) -> float:
-    """Calculate the multinomial coefficient.
+    r"""Calculate the multinomial coefficient.
 
     Parameters
     ----------

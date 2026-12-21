@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from comfit.tool.tool_colormap import tool_colormap
 from comfit.tool.tool_complete_field import tool_complete_field
 from comfit.tool.tool_set_plot_axis_properties_matplotlib import tool_set_plot_axis_properties_matplotlib
 
@@ -62,13 +63,7 @@ def plot_field_velocity_and_director_matplotlib(self, field, velocity, director,
 
         colormap = kwargs.get('colormap', 'viridis')
 
-        if colormap == 'bluewhitered':
-            colormap = tool_colormap_bluewhitered()
-
-        elif colormap == 'sunburst':
-            colormap = tool_colormap_sunburst()
-        else:
-            colormap = plt.get_cmap(colormap)
+        colormap = tool_colormap(colormap, plot_lib='matplotlib')
 
         X, Y = np.meshgrid(self.x, self.y, indexing='ij')
         pcm = ax.pcolormesh(X / self.a0, Y / self.a0, field, shading='gouraud', cmap=colormap)

@@ -847,7 +847,10 @@ class NematicLiquidCrystal(BaseSystem):
                         tool_levi_civita_symbol(i,j,k)*tangent_vector[j]* dot_Omega_g[k] for j in range(self.dim)
                         for k in range(self.dim)
                     )
-                return 2*dislocation_velocity/disclination_density_magnitude
+                # calc_disclination_density normalizes the tensor by pi*S0**2, which the
+                # velocity law does not, so that normalization is undone here.
+                normalization = np.pi*self.calc_equilibrium_S()**2
+                return 2*dislocation_velocity/(normalization*disclination_density_magnitude)
 
 
     def calc_disclination_polarization_field(self):
@@ -914,13 +917,10 @@ class NematicLiquidCrystal(BaseSystem):
 
         elif self.dim == 3:
             omega, rotation_field, T, rho_trace = self.calc_disclination_density_decoupled()
-            S0 = self.calc_equilibrium_S()
-            print(S0)
             disclination_nodes = self.calc_defect_nodes(omega,charge_tolerance=charge_tolerance)
             position_list = []
             if dt_Q is not None:
                 g_matrix = self.calc_g_matrix(dt_Q)
-                print(g_matrix.shape)
 
             for disclination in disclination_nodes:
 

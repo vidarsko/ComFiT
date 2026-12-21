@@ -7,7 +7,8 @@ Full documentation can be found here: [https://comfitlib.com/](https://comfitlib
 
 A cleanup pass over naming consistency and documentation ahead of 2.0.0. No functional/numerical
 changes are included in this pass — only renames (breaking, since names are part of the public
-API) and documentation fixes, with one exception (see Changed (breaking) below). See ISSUES.md for
+API) and documentation fixes, except for those listed under Fixed (numerical results change) and
+Changed (breaking) below. See ISSUES.md for
 consistency issues identified but deliberately deferred (ambiguous naming calls, or changes judged
 too large/risky for this pass).
 
@@ -145,8 +146,27 @@ too large/risky for this pass).
   (`test_psi_component_axis` in both `tests_quantum_mechanics` and `tests_bose_einstein_condensate`)
   covering the shape and, for BEC, the `dt_psi` case that was actually broken in the tutorials.
 
+### Fixed (numerical results change)
+
+- `BaseSystem.calc_defect_velocity_field` returned twice the true defect velocity in 2D (3D was
+  correct). This affects the `velocity` of nodes from `BoseEinsteinCondensate.calc_vortex_nodes` and
+  `NematicLiquidCrystal.calc_disclination_nodes` in 2D. Verified against a rigidly translated field.
+- `NematicLiquidCrystal.calc_disclination_velocity_field` returned velocities too large by a factor
+  `pi*S0**2` in 3D, since it divided by the normalized disclination density where the velocity law
+  uses the unnormalized tensor. Verified against a rigidly translated `Q`.
+- `BoseEinsteinCondensate.calc_force_on_external_potential` transformed the potential with `ifftn`
+  instead of `fftn`, giving a force from a mirrored potential, too small by the number of grid points.
+- `BaseSystem.calc_evolution_integrating_factors_ETD4RK` lost precision to cancellation for small
+  `omega_f*dt` (up to 100 % relative error in the factors near `omega_f*dt = 1e-5`), so the ETD4RK
+  error grew again when `dt` was reduced. The factors are now evaluated from their power series for
+  `abs(omega_f)*dt < 0.5`; the default of `tol` changed accordingly. ETD2RK is unchanged.
+
 ### Fixed
 
+- `plot_field_velocity_and_director` with matplotlib raised `NameError` for the colormaps
+  `bluewhitered` and `sunburst`. It now uses `tool_colormap`, like the other plot functions.
+- Removed two leftover debug `print` calls from `NematicLiquidCrystal.calc_disclination_nodes`, and
+  a `SyntaxWarning` (invalid escape sequence) raised by `tool_math_functions.py` on import.
 - `NematicLiquidCrystal.calc_active_force_f` and 17 other call sites across
   `nematic_liquid_crystal.py` (plus one in `BoseEinsteinCondensate.calc_kinetic_energy`) passed a
   generator expression to `np.sum(...)`. Recent NumPy raises `TypeError: Calling np.sum(generator)

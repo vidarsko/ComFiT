@@ -443,6 +443,39 @@ class TestBaseSystem(unittest.TestCase):
             # Check if the solution is close to the benchmark
             np.testing.assert_allclose(bs.T, T_final_3D, atol=1e-2, rtol=1e-2)
 
+    def test_calc_defect_velocity_field_translation(self):
+        """A rigidly translated field must give back the translation velocity"""
+        velocity = [0.3, -0.2]
+        for dim in [2, 3]:
+            with self.subTest(dim=dim):
+                bs = cf.BaseSystem(dim, xRes=32, yRes=32, zRes=8 if dim == 3 else 1, dx=1, dy=1, dz=1)
+                q = 2*np.pi/32
+
+                def psi(t):
+                    zero = 0*bs.x + 0*bs.y + (0*bs.z if dim == 3 else 0)
+                    return [np.sin(q*(bs.x - velocity[0]*t)) + zero,
+                            np.sin(q*(bs.y - velocity[1]*t)) + zero]
+
+                delta_t = 1e-4
+                dt_psi = [(p - m)/(2*delta_t) for p, m in zip(psi(delta_t), psi(-delta_t))]
+                velocity_field = bs.calc_defect_velocity_field(psi(0), dt_psi)
+
+                self.assertAlmostEqual(velocity_field[0][(0,)*dim], velocity[0], places=5)
+                self.assertAlmostEqual(velocity_field[1][(0,)*dim], velocity[1], places=5)
+
+    def test_ETD4RK_integrating_factors_small_omega(self):
+        """The ETD4RK factors must stay accurate when omega_f*dt is small"""
+        bs = cf.BaseSystem(1, xRes=8, dt=0.1)
+        for z in [0, -1.1e-5, -1e-4, -1e-3, 1e-2]:
+            with self.subTest(z=z):
+                factors = bs.calc_evolution_integrating_factors_ETD4RK(np.array([z/bs.dt]))
+                # Power series to second order in z = omega_f*dt
+                expected = [1/2 + z/8 + z**2/48, 1/6 + z/6 + 3*z**2/40,
+                            1/3 + z/6 + z**2/20, 1/6 - z**2/120]
+                calculated = [factors[i][0]/bs.dt for i in [1, 3, 4, 5]]
+                np.testing.assert_allclose(calculated, expected, rtol=1e-6)
+
+
 if __name__ == '__main__':
     unittest.main()
 

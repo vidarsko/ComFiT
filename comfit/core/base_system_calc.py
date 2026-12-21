@@ -1,3 +1,4 @@
+from math import factorial
 from typing import Literal, Optional, Union
 
 import numpy as np
@@ -449,14 +450,10 @@ class BaseSystemCalc:
                 denominator_max = np.max(abs(denominator))
                 region_to_ignore = abs(denominator) < threshold * denominator_max
 
-                Vx = -2 * np.real(dt_psi[0] * dy_psi1 - dt_psi[1] * dy_psi0) / denominator
-                Vy = -2 * np.real(-dt_psi[0] * dx_psi1 + dt_psi[1] * dx_psi0) / denominator
-
-                #TODO: check if this factor of 2 is actually supposed to be there (Vidar 05.12.23)
-
-                # print(region_to_ignore.shape)
-                # print(Vx.shape)
-                # print(Vy.shape)
+                # Solves dt_psi[n] + V . grad(psi[n]) = 0 for V. The factor -2 in the
+                # 3D case below is cancelled by the factor 2 in its denominator.
+                Vx = -np.real(dt_psi[0] * dy_psi1 - dt_psi[1] * dy_psi0) / denominator
+                Vy = -np.real(-dt_psi[0] * dx_psi1 + dt_psi[1] * dx_psi0) / denominator
 
                 Vx[region_to_ignore] = 0
                 Vy[region_to_ignore] = 0
@@ -975,7 +972,7 @@ class BaseSystemCalc:
 
         return integrating_factors_f
 
-    def calc_evolution_integrating_factors_ETD4RK(self, omega_f: np.ndarray, tol: float = 10 ** (-5)) -> list:
+    def calc_evolution_integrating_factors_ETD4RK(self, omega_f: np.ndarray, tol: float = 0.5) -> list:
         """Calculate the evolution integrating factors using the ETDRK4 method.
             
         Parameters
@@ -983,45 +980,47 @@ class BaseSystemCalc:
         omega_f : numpy.ndarray
             The value of omega_f in Fourier space.
         tol : float, optional
-            Tolerance for when to expand the integrating factors that divide by omega.
-            Default is 10^-5.
+            Value of abs(omega_f)*dt below which the integrating factors that divide by
+            omega_f are evaluated from their power series. The closed-form expressions
+            lose precision to cancellation when omega_f*dt is small. Default is 0.5.
              
         Returns
         -------
         list
             The list of integrating factors for the ETD4RK method.
         """
-        integrating_factors_f = [0, 0, 0, 0, 0, 0]
+        omega_f = np.asarray(omega_f)
+        z = omega_f * self.dt
+        small = np.abs(z) < tol
 
-        integrating_factors_f[0] = np.exp(omega_f * self.dt / 2)
-        If1 = integrating_factors_f[0]
+        def evaluate(closed_form, series_coefficient):
+            result = np.zeros_like(z)
+            z_large = z[~small]
+            result[~small] = closed_form(z_large, np.exp(z_large))
+            # Horner evaluation of sum_n series_coefficient(n) * z**n
+            z_small = z[small]
+            series = np.zeros_like(z_small)
+            for n in reversed(range(20)):
+                series = series * z_small + series_coefficient(n)
+            result[small] = series
+            return self.dt * result
 
-        integrating_factors_f[1] = np.divide(If1 - 1, omega_f,
-                        out=np.full_like(omega_f, self.dt / 2), #Small omega_f * self.dt values are set to low value limit
-                        where=np.abs(omega_f) * self.dt >= tol)
+        def phi(k, n):
+            """Coefficient of z**n in the function phi_k(z) = sum_n z**n / (n+k)!"""
+            return 1 / factorial(n + k)
 
-        integrating_factors_f[2] = np.exp(omega_f * self.dt)
-        If2 = integrating_factors_f[2]
-
-        integrating_factors_f[3] = np.divide(
-            -4 - omega_f * self.dt + If2 * (4 - 3 * omega_f * self.dt + omega_f ** 2 * self.dt ** 2),
-            omega_f ** 3 * self.dt ** 2,
-            out=np.full_like(omega_f, self.dt / 6), #Small omega_f * self.dt values are set to low value limit
-            where=np.abs(omega_f) * self.dt >= tol)
-
-        integrating_factors_f[4] = np.divide(
-            2 * (2 + omega_f * self.dt + If2 * (-2 + omega_f * self.dt)),
-            omega_f ** 3 * self.dt ** 2,
-            out=np.full_like(omega_f, self.dt / 3), #Small omega_f * self.dt values are set to low value limit
-            where=np.abs(omega_f) * self.dt >= tol)
-
-        integrating_factors_f[5] = np.divide(
-            -4 - 3 * omega_f * self.dt - omega_f ** 2 * self.dt ** 2 + If2 * (4 - omega_f * self.dt),
-            omega_f ** 3 * self.dt ** 2,
-            out=np.full_like(omega_f, self.dt / 6), #Small omega_f * self.dt values are set to low value limit
-            where=np.abs(omega_f) * self.dt >= tol)
-        
-        return integrating_factors_f
+        return [
+            np.exp(z / 2),
+            evaluate(lambda z, exp_z: (np.exp(z / 2) - 1) / z,
+                     lambda n: phi(1, n) / 2 ** (n + 1)),
+            np.exp(z),
+            evaluate(lambda z, exp_z: (-4 - z + exp_z * (4 - 3 * z + z ** 2)) / z ** 3,
+                     lambda n: phi(1, n) - 3 * phi(2, n) + 4 * phi(3, n)),
+            evaluate(lambda z, exp_z: 2 * (2 + z + exp_z * (-2 + z)) / z ** 3,
+                     lambda n: 2 * phi(2, n) - 4 * phi(3, n)),
+            evaluate(lambda z, exp_z: (-4 - 3 * z - z ** 2 + exp_z * (4 - z)) / z ** 3,
+                     lambda n: 4 * phi(3, n) - phi(2, n)),
+        ]
 
     def calc_defect_nodes(
         self,

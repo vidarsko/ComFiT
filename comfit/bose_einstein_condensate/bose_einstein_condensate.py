@@ -606,7 +606,7 @@ class BoseEinsteinCondensate(BaseSystem):
             Average force on the potential
         """
         Force =np.zeros(self.dim)
-        potential_f = sp.fft.ifftn(self.V_ext(self.time))
+        potential_f = sp.fft.fftn(self.V_ext(self.time))
         for i in range(self.dim):
             Force_density = np.real(np.abs(self.psi[0])**2 * sp.fft.ifftn(1j*self.k[i]* potential_f))
             Force[i] = self.calc_integrate_field(Force_density)

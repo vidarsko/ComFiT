@@ -123,8 +123,18 @@ class TestBoseEinsteinCondensate(unittest.TestCase):
         for node in nodes:
             self.assertEqual(len(node['velocity']), 2)
 
+    def test_calc_force_on_external_potential(self):
+        """The force must equal the integral of |psi|^2 grad(V_ext)"""
+        bec = cf.BoseEinsteinCondensate(2, xRes=64, yRes=64, dx=1, dy=1)
+        V_ext = np.exp(-((bec.x - 32)**2 + (bec.y - 30)**2)/40)
+        bec.conf_external_potential(V_ext)
+        density = 1 + 0.3*np.exp(-((bec.x - 36)**2 + (bec.y - 27)**2)/50)
+        bec.psi = np.array([np.sqrt(density) + 0j])
+        bec.psi_f = bec.fft(bec.psi)
 
-
+        # Analytical gradient of the Gaussian potential
+        expected = [np.sum(density*(-(bec.x - 32)/20)*V_ext), np.sum(density*(-(bec.y - 30)/20)*V_ext)]
+        np.testing.assert_allclose(bec.calc_force_on_external_potential(), expected, rtol=1e-4)
 
 
 if __name__ == '__main__':
