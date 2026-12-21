@@ -475,6 +475,20 @@ class TestBaseSystem(unittest.TestCase):
                 calculated = [factors[i][0]/bs.dt for i in [1, 3, 4, 5]]
                 np.testing.assert_allclose(calculated, expected, rtol=1e-6)
 
+    def test_calc_defect_current_density(self):
+        """The defect current must equal the defect density times the velocity"""
+        bs = cf.BaseSystem(2, xRes=32, yRes=32, dx=1, dy=1)
+        velocity = [0.3, -0.2]
+        psi0 = 2
+        q = 2*np.pi/32
+        psi = [psi0*np.sin(q*bs.x) + 0*bs.y, psi0*np.sin(q*bs.y) + 0*bs.x]
+        dt_psi = [-velocity[0]*psi0*q*np.cos(q*bs.x) + 0*bs.y, -velocity[1]*psi0*q*np.cos(q*bs.y) + 0*bs.x]
+
+        density = bs.calc_defect_density(psi, psi0)
+        current = bs.calc_defect_current_density(psi, dt_psi, psi0)
+        for i in range(2):
+            np.testing.assert_allclose(current[i], velocity[i]*density, atol=1e-12)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -412,7 +412,7 @@ class BaseSystemCalc:
         numpy.ndarray
             The defect density for the given psi value.
         """
-        return self.calc_defect_density(psi, 1) * self.calc_delta_function(psi, psi0)
+        return self.calc_determinant_field(psi) * self.calc_delta_function(psi, psi0)
 
     def calc_defect_velocity_field(
         self,
@@ -510,7 +510,7 @@ class BaseSystemCalc:
 
                 return [Vx, Vy, Vz]
 
-    def calc_defect_current_density(self, psi, dt_psi, psi0=0):
+    def calc_defect_current_density(self, psi, dt_psi, psi0=1):
         """Calculates the conserved current of the superfluid density.
 
         Parameters
@@ -520,7 +520,7 @@ class BaseSystemCalc:
         dt_psi : numpy.ndarray
             The time derivative of psi.
         psi0 : float or numpy.ndarray, optional
-            The equilibrium state. Default is 0.
+            The equilibrium state. Default is 1.
 
         Returns
         -------
@@ -536,8 +536,8 @@ class BaseSystemCalc:
                 dx_psi1 = sp.fft.ifftn(self.dif[0] * psi_f[1])
                 dy_psi0 = sp.fft.ifftn(self.dif[1] * psi_f[0])
 
-                Jx = -  np.real(dt_psi[0] * dy_psi1 - dt_psi[1] * dy_psi0) / (psi0 * np.pi)
-                Jy = - np.real(-dt_psi[0] * dx_psi1 + dt_psi[1] * dx_psi0) / (psi0 * np.pi)
+                Jx = -  np.real(dt_psi[0] * dy_psi1 - dt_psi[1] * dy_psi0) / (psi0 ** 2 * np.pi)
+                Jy = - np.real(-dt_psi[0] * dx_psi1 + dt_psi[1] * dx_psi0) / (psi0 ** 2 * np.pi)
 
                 return [Jx, Jy]
 
@@ -558,7 +558,7 @@ class BaseSystemCalc:
         """
         width = psi0 / 2
         n = len(psi)
-        if self.dim == 2:
+        if self.dim in (2, 3):
             if n == 2:
                 psi2 = psi[0] ** 2 + psi[1] ** 2
                 return 1 / (2 * np.pi * width ** 2) * np.exp(-psi2 / (2 * width ** 2))

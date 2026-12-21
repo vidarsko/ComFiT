@@ -136,6 +136,23 @@ class TestBoseEinsteinCondensate(unittest.TestCase):
         expected = [np.sum(density*(-(bec.x - 32)/20)*V_ext), np.sum(density*(-(bec.y - 30)/20)*V_ext)]
         np.testing.assert_allclose(bec.calc_force_on_external_potential(), expected, rtol=1e-4)
 
+    def test_calc_vortex_density_singular(self):
+        """The singular density must integrate to nearly unit charge per vortex"""
+        bec = cf.BoseEinsteinCondensate(2, xRes=61, yRes=61, dx=1, dy=1)
+        bec.conf_insert_vortex_dipole(dipole_vector=[30, 0], dipole_position=bec.rmid)
+        bec.evolve_relax(100)
+        rho = bec.calc_vortex_density_singular()
+
+        # The Gaussian delta function has width 1/2 and abs(psi) <= 1, which
+        # limits the charge to 1 - exp(-2) = 0.865
+        charge = np.sum(np.abs(rho))*bec.dV/2
+        self.assertAlmostEqual(charge, 1 - np.exp(-2), delta=0.02)
+
+        # Must also run in 3D, where the density is a vector field
+        bec = cf.BoseEinsteinCondensate(3, xRes=15, yRes=15, zRes=15)
+        bec.conf_initial_condition_disordered()
+        self.assertEqual(bec.calc_vortex_density_singular().shape, (3, 15, 15, 15))
+
 
 if __name__ == '__main__':
     unittest.main()

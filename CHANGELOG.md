@@ -160,6 +160,14 @@ too large/risky for this pass).
   `omega_f*dt` (up to 100 % relative error in the factors near `omega_f*dt = 1e-5`), so the ETD4RK
   error grew again when `dt` was reduced. The factors are now evaluated from their power series for
   `abs(omega_f)*dt < 0.5`; the default of `tol` changed accordingly. ETD2RK is unchanged.
+- `BaseSystem.calc_defect_current_density` divided by `psi0*pi` instead of `psi0**2*pi`, so it did not
+  equal `calc_defect_density` times the defect velocity unless `psi0 = 1`. The default `psi0` is now 1;
+  the previous default 0 divided by zero.
+- `BaseSystem.calc_defect_density_singular` was a factor `pi` too small: it used the determinant field
+  already divided by `pi`, although `calc_delta_function` is itself normalized.
+  `calc_delta_function` now also works in 3D (it returned `None`).
+- `BoseEinsteinCondensate.calc_vortex_density_singular` returned the same as `calc_vortex_density`. It
+  now uses `calc_defect_density_singular`, with 1 as the equilibrium value of `abs(psi)`.
 
 ### Fixed
 

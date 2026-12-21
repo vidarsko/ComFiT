@@ -642,8 +642,8 @@ class BoseEinsteinCondensate(BaseSystem):
         numpy.ndarray
             The vortex density of the system.
         """
-        # TODO: Insert the correct value of the equilibrium of psi, based on theory (Vidar 03.12.23)
-        return self.calc_defect_density([np.real(self.psi[0]), np.imag(self.psi[0])])
+        # The equilibrium value of abs(psi) is 1 in the absence of an external potential
+        return self.calc_defect_density_singular([np.real(self.psi[0]), np.imag(self.psi[0])], psi0=1)
 
     def calc_vortex_velocity_field(self, dt_psi: np.ndarray, psi: Optional[np.ndarray] = None) -> np.ndarray:
         """Calculates the vortex velocity field of the system.
