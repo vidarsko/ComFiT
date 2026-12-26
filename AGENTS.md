@@ -8,8 +8,9 @@ style, coverage of edge cases, or speed of changes.
 
 ## Testing
 
-Don't run the test suite (`pytest`) locally. The maintainer pushes to GitHub and lets CI run the
-tests there instead.
+Don't run the test suite, or any other check script, on the maintainer's own computer. From there,
+push to GitHub and let CI run the tests. In a cloud session, running them in the session is fine;
+CI is still the final check.
 
 ## Tracking cleanup work
 
