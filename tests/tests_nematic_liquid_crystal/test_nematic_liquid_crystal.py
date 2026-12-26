@@ -183,6 +183,43 @@ class TestNematicLiquidCrystal(unittest.TestCase):
             with self.assertRaises(Exception):
                 nem.plot_field_velocity_and_director(field, [field]*3, [field]*3, plot_lib=plot_lib)
 
+    def test_energy_dissipation(self):
+        """Without activity, the free energy must decrease exactly as fast as the rotational diffusion, friction
+        and viscosity dissipate it. This only holds if the passive stress is right."""
+        for dim, C in [(2, 0), (3, 0), (3, 0.7)]:
+            with self.subTest(dim=dim, C=C):
+                resolution = {'xRes': 24, 'yRes': 24, 'zRes': 24} if dim == 3 else {'xRes': 32, 'yRes': 32}
+                nem = cf.NematicLiquidCrystal(dim, **resolution, alpha=0, K=1.3, A=0.8, B=1.1, C=C,
+                                              gamma=1.7, eta=0.6, Gamma=0.2)
+                nem.conf_initial_condition_ordered(noise_strength=0)
+
+                # A smooth, random perturbation
+                noise = np.random.default_rng(1).normal(size=nem.Q.shape)
+                Q = nem.Q + 3*np.real(nem.ifft(np.exp(-4*nem.calc_k2())*nem.fft(noise)))
+
+                def tensor(T):
+                    return np.array([[nem.get_component_from_symmetric_traceless_tensor(T, i, j)
+                                      for j in range(dim)] for i in range(dim)])
+
+                def free_energy(Q):
+                    Q_ij = tensor(Q)
+                    Q2 = np.einsum('ij...,ji...->...', Q_ij, Q_ij)
+                    Q3 = np.einsum('ij...,jk...,ki...->...', Q_ij, Q_ij, Q_ij)
+                    grad2 = sum((np.real(nem.ifft(1j*k*nem.fft(Q_ij)))**2).sum(axis=(0, 1)) for k in nem.k)
+                    return np.sum(nem.K/2*grad2 - nem.A/2*(nem.B*Q2 - Q2**2) - C/3*Q3)*nem.dV
+
+                # The time derivative of Q. This also updates the velocity
+                nonlinear_f = nem.calc_nonlinear_evolution_function_f(Q, 0)
+                dt_Q = np.real(nem.ifft((nem.A*nem.B - nem.K*nem.k2)/nem.gamma*nem.fft(Q) + nonlinear_f))
+                h = 1e-4
+                dt_F = (free_energy(Q + h*dt_Q) - free_energy(Q - h*dt_Q))/(2*h)
+
+                H = tensor(np.real(nem.calc_molecular_field(Q)))
+                rotational = np.sum(H**2)*nem.dV/nem.gamma
+                viscous = np.sum(nem.u*np.real(nem.ifft((nem.Gamma + nem.eta*nem.k2)*nem.u_f)))*nem.dV
+
+                np.testing.assert_allclose(-dt_F - rotational, viscous, rtol=1e-3)
+
 
 if __name__ == '__main__':
     unittest.main()

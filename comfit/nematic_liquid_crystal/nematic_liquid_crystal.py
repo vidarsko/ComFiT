@@ -331,60 +331,25 @@ class NematicLiquidCrystal(BaseSystem):
         numpy.ndarray
             The passive stress in Fourier space
         """
-        if self.dim == 2:
-            H = self.calc_molecular_field(Q)
-            Antisym_QH = np.zeros((1, self.xRes, self.yRes), dtype=np.complex128)
-            Antisym_QH[0] = sum(self.get_component_from_symmetric_traceless_tensor(Q,0,k)*self.get_component_from_symmetric_traceless_tensor(H,k,1) -self.get_component_from_symmetric_traceless_tensor(H,0,k)*self.get_component_from_symmetric_traceless_tensor(Q,k,1) for k in range(self.dim))
-            Ericksen = np.zeros((self.dim,self.xRes,self.yRes),dtype=np.complex128)
-            Ericksen[0] = - self.K*sum(sp.fft.ifftn(1j*self.k[0]*sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q,m,l)))*
-                                              sp.fft.ifftn(1j * self.k[0] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q,m,l)))
-                                              for m in range(self.dim) for l in range(self.dim))
-            Ericksen[1] = - self.K*sum(sp.fft.ifftn(1j*self.k[0]*sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q,m,l)))*
-                                              sp.fft.ifftn(1j * self.k[1] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q,m,l)))
-                                              for m in range(self.dim) for l in range(self.dim))
+        H = np.real(self.calc_molecular_field(Q))
 
-            stress = np.zeros((self.dim,self.dim,self.xRes,self.yRes),dtype=np.complex128)
-            for i in range(self.dim):
-                for j in range(self.dim):
-                    stress[i][j] = self.get_component_from_symmetric_traceless_tensor(Ericksen,i,j) + self.get_component_from_antisymmetric_tensor(Antisym_QH,i,j)
-            return sp.fft.fftn(stress, axes=(range(-self.dim, 0)) )
+        # The tensors with all their components
+        Q_ij, H_ij = [[[self.get_component_from_symmetric_traceless_tensor(T, i, j)
+                        for j in range(self.dim)] for i in range(self.dim)] for T in (Q, H)]
 
-        elif self.dim == 3:
+        # The gradient of each component of Q
+        dQ = [[[np.real(self.ifft(1j*self.k[m]*self.fft(Q_ij[k][l])))
+                for l in range(self.dim)] for k in range(self.dim)] for m in range(self.dim)]
 
-            H = self.calc_molecular_field(Q)
+        stress = np.zeros([self.dim, self.dim] + self.dims)
+        for i in range(self.dim):
+            for j in range(self.dim):
+                antisymmetric = sum(Q_ij[i][k]*H_ij[k][j] - H_ij[i][k]*Q_ij[k][j] for k in range(self.dim))
+                # The Ericksen stress is symmetric, but not traceless
+                ericksen = -self.K*sum(dQ[i][k][l]*dQ[j][k][l] for k in range(self.dim) for l in range(self.dim))
+                stress[i][j] = antisymmetric + ericksen
 
-            Antisym_QH = np.zeros((3, self.xRes, self.yRes,self.zRes), dtype=np.complex128)
-
-            Antisym_QH[0] = sum(self.get_component_from_symmetric_traceless_tensor(Q,0,k)*self.get_component_from_symmetric_traceless_tensor(H,k,1) -self.get_component_from_symmetric_traceless_tensor(H,0,k)*self.get_component_from_symmetric_traceless_tensor(Q,k,1) for k in range(self.dim))
-            Antisym_QH[1] = sum(
-                self.get_component_from_symmetric_traceless_tensor(Q, 0, k) * self.get_component_from_symmetric_traceless_tensor(H, k, 2) - self.get_component_from_symmetric_traceless_tensor(H, 0, k) * self.get_component_from_symmetric_traceless_tensor(Q, k, 2) for k in
-                range(self.dim))
-            Antisym_QH[2] = sum(
-                self.get_component_from_symmetric_traceless_tensor(Q, 1, k) * self.get_component_from_symmetric_traceless_tensor(H, k, 2) - self.get_component_from_symmetric_traceless_tensor(H, 1, k) * self.get_component_from_symmetric_traceless_tensor(Q, k, 2) for k in
-                range(self.dim))
-
-            Ericksen = np.zeros((5, self.xRes, self.yRes,self.zRes), dtype=np.complex128)
-            Ericksen[0] = - self.K * sum(sp.fft.ifftn(1j * self.k[0] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q, m, l))) *
-                                            sp.fft.ifftn(1j * self.k[0] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q, m, l)))
-                                            for m in range(self.dim) for l in range(self.dim))
-            Ericksen[1] = - self.K * sum(sp.fft.ifftn(1j * self.k[0] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q, m, l))) *
-                                            sp.fft.ifftn(1j * self.k[1] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q, m, l)))
-                                            for m in range(self.dim) for l in range(self.dim))
-            Ericksen[2] = - self.K * sum(sp.fft.ifftn(1j * self.k[0] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q, m, l))) *
-                                            sp.fft.ifftn(1j * self.k[2] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q, m, l)))
-                                            for m in range(self.dim) for l in range(self.dim))
-            Ericksen[3] = - self.K * sum(sp.fft.ifftn(1j * self.k[1] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q, m, l))) *
-                                            sp.fft.ifftn(1j * self.k[1] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q, m, l)))
-                                            for m in range(self.dim) for l in range(self.dim))
-            Ericksen[4] = - self.K * sum(sp.fft.ifftn(1j * self.k[1] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q, m, l))) *
-                                            sp.fft.ifftn(1j * self.k[2] * sp.fft.fftn(self.get_component_from_symmetric_traceless_tensor(Q, m, l)))
-                                            for m in range(self.dim) for l in range(self.dim))
-
-            stress = np.zeros((self.dim,self.dim,self.xRes,self.yRes,self.zRes))
-            for i in range(self.dim):
-                for j in range(self.dim):
-                    stress[i][j] = self.get_component_from_symmetric_traceless_tensor(Ericksen,i,j) + self.get_component_from_antisymmetric_tensor(Antisym_QH,i,j)
-            return sp.fft.fftn(stress, axes=(range(-self.dim, 0)) )
+        return sp.fft.fftn(stress, axes=(range(-self.dim, 0)))
 
     def calc_trace_Q2(self, Q: np.ndarray) -> np.ndarray:
 

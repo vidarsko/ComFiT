@@ -152,6 +152,10 @@ too large/risky for this pass).
 
 ### Fixed (numerical results change)
 
+- `NematicLiquidCrystal.calc_passive_stress_f` stored the Ericksen stress as a traceless tensor, which it is
+  not, so its last diagonal component (yy in 2D, zz in 3D) was wrong. This changes the passive part of the
+  flow, and thereby simulations with `evolve_nematic`. The effect is small at the default activity, but large
+  without activity: The highest velocity around a defect pair in 2D was twice what it should be.
 - `dx` given alone or only with `xmax` did not match the distance between the grid points when it did not
   divide the length of the axis. `dx` is now adjusted to match, as it already was when both `xmin` and
   `xmax` were given. The same goes for the y- and z-axes.
