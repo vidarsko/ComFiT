@@ -84,7 +84,7 @@ class PhaseFieldCrystal3DFaceCenteredCubic(PhaseFieldCrystal):
         # Set the elastic constants
         self.el_lambda_proto = 32/81 * self.A_proto ** 2
         self.el_mu_proto = 32/81 * self.A_proto ** 2
-        self.el_gamma_proto = 32/81 * (2*self.B_proto**2 - self.A_proto**2)
+        self.el_gamma_proto = 64/81 * (2*self.B_proto**2 - self.A_proto**2)
 
         bool_is_for_properties_calculation = kwargs.get('for_properties_calculation', False)
         if not bool_is_for_properties_calculation:

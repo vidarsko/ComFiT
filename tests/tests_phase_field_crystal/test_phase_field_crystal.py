@@ -1,3 +1,4 @@
+import copy
 import unittest
 import sys
 import os
@@ -234,6 +235,111 @@ class TestPhaseFieldCrystal(unittest.TestCase):
                 for node, x in zip(nodes, [x1, x2]):
                     self.assertLess(abs(node['position'][0] - x), 2*pfc.dx)
                     self.assertLess(abs(node['position'][1] - y), 2*pfc.dy)
+
+    ## Stress and chemical potential tests
+    # The unstrained crystals (|q| = 1) with proto amplitudes are used, so that the
+    # expressions in Skogvoll et al., Phys. Rev. B 103, 224107 (2021) apply exactly.
+
+    def get_unstrained_crystals(self):
+        systems = [
+            cf.PhaseFieldCrystal2DTriangular(1, 1, for_properties_calculation=True),
+            cf.PhaseFieldCrystal2DSquare(1, 1, for_properties_calculation=True),
+            cf.PhaseFieldCrystal3DBodyCenteredCubic(1, 1, 1, for_properties_calculation=True),
+            cf.PhaseFieldCrystal3DFaceCenteredCubic(1, 1, 1, for_properties_calculation=True),
+            cf.PhaseFieldCrystal3DSimpleCubic(1, 1, 1, for_properties_calculation=True),
+        ]
+        for pfc in systems:
+            pfc.conf_PFC_from_amplitudes()
+        return systems
+
+    def get_strained_copy(self, pfc, distortion):
+        pfc_strained = copy.deepcopy(pfc)
+        pfc_strained.conf_apply_distortion(distortion.tolist())
+        return pfc_strained
+
+    def get_mean_stress(self, pfc):
+        """The spatial average of h_ij as a symmetric matrix."""
+        stress = pfc.calc_stress_tensor_microscopic()
+        h = np.zeros((pfc.dim, pfc.dim))
+        for component, (i, j) in zip(stress, zip(*np.triu_indices(pfc.dim))):
+            h[i, j] = h[j, i] = np.mean(component)
+        return h
+
+    def get_base_distortion(self, dim):
+        return np.array([[0.03, 0.02, 0.01], [0.02, -0.01, 0.015], [0.01, 0.015, 0.02]])[:dim, :dim]
+
+    def test_phase_field_crystal_chemical_potential_is_functional_derivative(self):
+        """The chemical potential gives the change in free energy when psi changes."""
+        epsilon = 1e-4
+        for pfc in self.get_unstrained_crystals():
+            with self.subTest(system=type(pfc).__name__):
+                psi = pfc.psi[0]
+                variation = 0.1 + psi**2
+                f = [np.mean(pfc.calc_PFC_free_energy_density_and_chemical_potential(field, pfc.fft(field))[0])
+                     for field in [psi + epsilon*variation, psi - epsilon*variation]]
+                _, chemical_potential = pfc.calc_PFC_free_energy_density_and_chemical_potential()
+                np.testing.assert_allclose(np.mean(chemical_potential*variation), (f[0] - f[1])/(2*epsilon), rtol=1e-5)
+
+    def test_phase_field_crystal_stress_at_constant_density(self):
+        """h_ij is the change in free energy density under strain at constant
+        macroscopic density (eq. 20), also after coarse-graining."""
+        epsilon = 1e-4
+        for pfc in self.get_unstrained_crystals():
+            pfc = self.get_strained_copy(pfc, self.get_base_distortion(pfc.dim))
+            h = self.get_mean_stress(pfc)
+            coarse_grained = pfc.calc_stress_tensor()
+            for n, (i, j) in enumerate(zip(*np.triu_indices(pfc.dim))):
+                with self.subTest(system=type(pfc).__name__, i=i, j=j):
+                    strain = np.zeros((pfc.dim, pfc.dim))
+                    strain[i, j] = strain[j, i] = epsilon
+                    f = []
+                    for sign in [1, -1]:
+                        strained = self.get_strained_copy(pfc, sign*strain)
+                        f.append(strained.calc_free_energy()/strained.volume)
+                    # An off-diagonal strain enters twice, as e_ij and e_ji
+                    expected = (f[0] - f[1])/(2*epsilon)/(1 if i == j else 2)
+                    np.testing.assert_allclose(h[i, j], expected, atol=1e-5*np.max(np.abs(h)))
+                    np.testing.assert_allclose(np.mean(coarse_grained[n]), h[i, j], atol=1e-10)
+
+    def test_phase_field_crystal_stress_conserving_mass(self):
+        """(f - mu*psi)*delta_ij + h_ij is the change in free energy when the
+        density changes with the volume (eqs. 9 and 19)."""
+        epsilon = 1e-4
+        for pfc in self.get_unstrained_crystals():
+            pfc = self.get_strained_copy(pfc, self.get_base_distortion(pfc.dim))
+            psi = pfc.psi[0]
+            f, chemical_potential = pfc.calc_PFC_free_energy_density_and_chemical_potential()
+            sigma = np.mean(f - chemical_potential*psi)*np.eye(pfc.dim) + self.get_mean_stress(pfc)
+            for i in range(pfc.dim):
+                with self.subTest(system=type(pfc).__name__, i=i):
+                    F = []
+                    for sign in [1, -1]:
+                        strain = np.zeros((pfc.dim, pfc.dim))
+                        strain[i, i] = sign*epsilon
+                        strained = self.get_strained_copy(pfc, strain)
+                        strained.psi[0] = psi/(1 + sign*epsilon)
+                        strained.psi_f = strained.fft(strained.psi)
+                        F.append(strained.calc_free_energy()/pfc.volume)
+                    np.testing.assert_allclose(sigma[i, i], (F[0] - F[1])/(2*epsilon), rtol=1e-5)
+
+    def test_phase_field_crystal_elastic_constants_from_stress(self):
+        """The expressions for the elastic constants match the linear response of h_ij."""
+        epsilon = 1e-5
+        for pfc in self.get_unstrained_crystals():
+            with self.subTest(system=type(pfc).__name__):
+                def response(i, j):
+                    strain = np.zeros((pfc.dim, pfc.dim))
+                    strain[i, j] = strain[j, i] = epsilon
+                    return (self.get_mean_stress(self.get_strained_copy(pfc, strain))
+                            - self.get_mean_stress(self.get_strained_copy(pfc, -strain)))/(2*epsilon)
+                h = response(0, 0)
+                el_lambda = h[1, 1]
+                el_mu = response(0, 1)[0, 1]/2
+                el_gamma = h[0, 0] - el_lambda - 2*el_mu
+                tolerance = 1e-5*el_mu
+                self.assertLess(abs(el_lambda - pfc.el_lambda_proto), tolerance)
+                self.assertLess(abs(el_mu - pfc.el_mu_proto), tolerance)
+                self.assertLess(abs(el_gamma - pfc.el_gamma_proto), tolerance)
 
     ## 2D square tests
 

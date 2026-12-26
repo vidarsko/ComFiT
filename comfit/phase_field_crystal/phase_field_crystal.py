@@ -985,7 +985,7 @@ class PhaseFieldCrystal(BaseSystem):
         elif self.type == 'PhaseFieldCrystal3DFaceCenteredCubic':
             el_lambda_from_eq_amplitudes = 32/81*(A**2)
             el_mu_from_eq_amplitudes = 32/81*(A**2)
-            el_gamma_from_eq_amplitudes = 32/81*(2*B**2-A**2)
+            el_gamma_from_eq_amplitudes = 64/81*(2*B**2-A**2)
         elif self.type == 'PhaseFieldCrystal3DSimpleCubic':
             el_lambda_from_eq_amplitudes = 16*(B**2) + 128*(C**2)
             el_mu_from_eq_amplitudes = 16*(B**2) + 128*(C**2)
@@ -1061,7 +1061,7 @@ class PhaseFieldCrystal(BaseSystem):
 
         L2psi = self.ifft(self.calc_L_f()**2*psi_f)
 
-        chemical_potential = L2psi*psi \
+        chemical_potential = L2psi \
             + self.r*psi + self.t*psi2 + self.v*psi3
         
         # print("L2psi shape",self.calc_L2psi(psi_f).shape)
@@ -1382,6 +1382,13 @@ class PhaseFieldCrystal(BaseSystem):
         ------
         Exception
             If the dimension of the system is 1D.
+
+        Notes
+        -----
+        This is h_ij in Skogvoll et al., Phys. Rev. B 103, 224107 (2021): the
+        derivative of the free energy density with respect to strain at constant
+        macroscopic density. The stress for a mass-conserving deformation has an
+        additional isotropic part, sigma_ij = (f - mu*psi)*delta_ij + h_ij.
         """
 
         psi_f = self.psi_f[0]
@@ -1420,7 +1427,9 @@ class PhaseFieldCrystal(BaseSystem):
         Returns
         -------
         ndarray
-            The stress tensor.
+            The coarse-grained stress tensor h_ij, with the same components as
+            in calc_stress_tensor_microscopic. See the notes there for how it
+            relates to the full stress.
         """
 
         stress = self.calc_stress_tensor_microscopic()
@@ -1445,7 +1454,7 @@ class PhaseFieldCrystal(BaseSystem):
         return self.ifft(stress_f).real
 
     def calc_stress_divergence_f(self, field_f = None):
-        """Calculates the divergence of the stress tensor in Fourier space.
+        """Calculates the divergence of the coarse-grained stress tensor h_ij in Fourier space.
 
         Parameters
         ----------

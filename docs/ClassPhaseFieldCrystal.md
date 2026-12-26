@@ -910,7 +910,7 @@ $$
 
     $$\mu = \frac{32}{81} A^2$$
 
-    $$\gamma = \frac{32}{81} (2B^2 - A^2)$$
+    $$\gamma = \frac{64}{81} (2B^2 - A^2)$$
 
 === "3D simple cubic"
 
@@ -934,7 +934,17 @@ $$
 
 where $\mathcal L$ is as defined previously (as the product $\mathcal L_1 ...$), and $\mathcal L_{\sum}$ is a particular sum of $\mathcal L_i$ operators.
 $\mathcal L$ is calculated (in Fourier space) by the function `calc_L_f`, and the $\mathcal L_{\sum}$ is calculated by the function `calc_L_sum_f` in the `pfc` class.
-The stress tensor is then calculated by the function `calc_stress_tensor_microscopic` in the `pfc` class.
+The stress tensor is then calculated by the function `calc_stress_tensor_microscopic` in the `pfc` class, and `calc_stress_tensor` gives its coarse-grained version.
+
+!!! note "Constant density or conserved mass"
+    Both functions give $h_{ij}$, which measures the energetic response to a deformation at constant macroscopic density, $\psi'(\mathbf r) = \psi(\mathbf r - \mathbf u)$.
+    If the deformation instead conserves mass, so that the density changes with the volume, the stress has an additional isotropic part,
+
+    $$
+    \sigma_{ij} = \left \langle \tilde f - \tilde \mu_c \psi \right \rangle \delta_{ij} + h_{ij},
+    $$
+
+    where $\tilde f$ and $\tilde \mu_c$ are given by `calc_PFC_free_energy_density_and_chemical_potential`.
 
 <!-- markdownlint-enable MD046 -->
 ### Equilibrium elastic constants

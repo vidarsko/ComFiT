@@ -181,6 +181,13 @@ too large/risky for this pass).
 - `PhaseFieldCrystal.conf_apply_distortion` did not update `dV` in 1D, so `calc_integrate_field` and
   `calc_free_energy` were off by a factor `1/(1+distortion)` in a strained 1D crystal.
   `conf_strain_to_equilibrium`, which compares free energy per volume, now finds the equilibrium in 1D.
+- `PhaseFieldCrystal.calc_PFC_free_energy_density_and_chemical_potential` multiplied the gradient term
+  of the chemical potential by `psi` once too often. It now equals the functional derivative of the
+  free energy. Nothing else in the package uses the chemical potential.
+- The expression for the elastic constant `gamma` of the fcc crystal was a factor 2 too small, in
+  `el_gamma_proto`, in the value `calc_strained_amplitudes` prints for comparison, and in the docs. It
+  is `64/81*(2*B**2 - A**2)`. `el_gamma` of an ordinary fcc object is computed numerically and is
+  unchanged.
 
 ### Fixed
 
@@ -272,6 +279,9 @@ too large/risky for this pass).
 
 ### Documentation
 
+- The docstrings of the PFC stress functions and `docs/ClassPhaseFieldCrystal.md` now say that the
+  stress is `h_ij`, the response at constant macroscopic density, and how it relates to the full
+  stress of a mass-conserving deformation.
 - Large documentation cleanup pass: docstring style/consistency fixes across the codebase, several
   stale/incorrect docstrings corrected to match actual behavior, typo fixes, and removal of an
   orphaned scratch file (`docs/compiled_document.md`). No behavioral changes.
