@@ -660,6 +660,9 @@ class BaseSystemPlot:
             Number of rows in the subplot.
         number_of_columns : int
             Number of columns in the subplot.
+        kwargs : Any
+            plot_lib is a possible keyword argument. If not provided, the default
+            plotting library (plotly or matplotlib) will be used.
         
         Returns
         -------
@@ -668,7 +671,7 @@ class BaseSystemPlot:
             dictionary (plotly or matplotlib).
         """
 
-        plot_lib = kwargs.get('plot_lib', self.plot_lib)
+        plot_lib = kwargs.pop('plot_lib', self.plot_lib)
 
         if plot_lib == "plotly":
             return plot_subplots_plotly(number_of_rows, number_of_columns)

@@ -155,5 +155,29 @@ class TestSwitchingBetweenPlotLib(unittest.TestCase):
         self.assertEqual(new_ax.name, '3d')
         self.assertNotIn(axs[1], fig.axes)
 
+    def test_plot_lib_given_in_the_call(self):
+        """plot_lib in the call is used instead of the default, in subplots as well"""
+        figure_types = {'matplotlib': matplotlib.figure.Figure, 'plotly': go.Figure}
+        for default, given in [('plotly', 'matplotlib'), ('matplotlib', 'plotly')]:
+            for bs in [self.system2D, self.system3D]:
+                bs.plot_lib = default
+                field = np.exp(-bs.calc_distance_squared_to_point(bs.rmid)/20)
+                psi = field*np.exp(1j*bs.x)
+                plots = {'plot_field': field, 'plot_complex_field': psi, 'plot_angle_field': np.angle(psi),
+                         'plot_vector_field': np.array([field]*bs.dim)}
+                if bs.dim == 3:
+                    plots.update({name + '_in_plane': plots[name] for name in list(plots)})
+
+                for name, data in plots.items():
+                    with self.subTest(default=default, given=given, dim=bs.dim, plot=name):
+                        fig, axs = bs.plot_subplots(1, 2, plot_lib=given)
+                        self.assertIsInstance(fig, figure_types[given])
+                        self.assertEqual(len(axs), 2)
+                        for ax in axs:
+                            new_fig, _ = getattr(bs, name)(data, fig=fig, ax=ax, plot_lib=given)
+                            self.assertIs(new_fig, fig)
+                        matplotlib.pyplot.close('all')
+
+
 if __name__ == '__main__':
     unittest.main()
