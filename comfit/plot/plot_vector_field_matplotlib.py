@@ -315,17 +315,19 @@ def plot_vector_field_matplotlib(
 
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
 
-        max_vector = np.nanmax(np.sqrt(U ** 2 + V ** 2 + W ** 2))
-
         # Normalizing
-        U = U / max_vector
-        V = V / max_vector
-        W = W / max_vector
-        
-        # Scale factors
-        vx_scale = kwargs.get('vx_scale', 2*spacing*self.size_x/max_vector)
-        vy_scale = kwargs.get('vy_scale', 2*spacing*self.size_y/max_vector)
-        vz_scale = kwargs.get('vz_scale', spacing)
+        max_vector = np.max(np.sqrt(U**2 + V**2 + W**2), initial=0, where=~np.isnan(U + V + W))
+        if max_vector > 0:
+            U = U / max_vector
+            V = V / max_vector
+            W = W / max_vector
+
+        # Scale factors. They are equal, so that the arrows point in the right direction,
+        # and the longest arrows are somewhat longer than the distance between them.
+        arrow_length = 1.5*spacing*min(dx, dy)
+        vx_scale = kwargs.get('vx_scale', arrow_length)
+        vy_scale = kwargs.get('vy_scale', arrow_length)
+        vz_scale = kwargs.get('vz_scale', arrow_length)
 
         # Scaling
         U = vx_scale*U
@@ -333,10 +335,12 @@ def plot_vector_field_matplotlib(
         W = vz_scale*W 
         
         ax.quiver(X, Y, Z, U, V, W, color='blue')
-       
-        kwargs['axis_equal'] = False
-        kwargs['zlim'] = [-spacing,spacing]
 
+        # All the arrows start at z=0, and the values on the z-axis have no meaning.
+        if 'zlim' not in kwargs:
+            half_height = min(x[-1] - x[0], y[-1] - y[0])/2
+            kwargs['zlim'] = [kwargs.pop('zmin', -half_height), kwargs.pop('zmax', half_height)]
+            kwargs['zticks'] = kwargs.get('zticks', [])
 
     ###############################################################
     ########### DIMENSION: 3 - VECTOR-DIMENSION: 1 ################

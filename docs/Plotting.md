@@ -607,7 +607,7 @@ The behavior of this plot function is dependent on the interplay between the dim
 In cases where `dim` $+ n > 3$, it is not possible to plot the vector field in a quantitatively accurate (QA) way.
 In such cases, different scalings which results in not quantitatively accurate representations (not QA) are taken to visualize the vector field, as described in the table below, and the user is encouraged to plot the vector field components individually for quantitative analysis.
 The scaling used is can be seen in the code of the `plot_vector_field` function, and a custom scaling can be provided by the user by setting the `vx_scale`, `vy_scale` and `vz_scale` keyword arguments.
-These factors scale the normalized vector field ($\frac{\mathbf v = \mathbf v }{|\mathbf v|}$) components in the x-, y- and z-axes, respectively, as shown for $n=3$ below.
+These factors scale the normalized vector field ($\mathbf v / \max |\mathbf v|$) components in the x-, y- and z-axes, respectively, as shown for `dim=2` and $n=3$ with `matplotlib` below.
 
 ```python
 # Normalizing
@@ -616,9 +616,10 @@ V = V / max_vector
 W = W / max_vector
 
 # Scale factors
-vx_scale = kwargs.get('vx_scale', 2*spacing*self.size_x/max_vector)
-vy_scale = kwargs.get('vy_scale', 2*spacing*self.size_y/max_vector)
-vz_scale = kwargs.get('vz_scale', spacing)
+arrow_length = 1.5*spacing*min(dx, dy)
+vx_scale = kwargs.get('vx_scale', arrow_length)
+vy_scale = kwargs.get('vy_scale', arrow_length)
+vz_scale = kwargs.get('vz_scale', arrow_length)
 
 # Scaling
 U = vx_scale*U

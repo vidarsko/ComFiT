@@ -191,6 +191,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `plot_vector_field` with matplotlib drew far too long arrows for vector fields with three components in 2D
+  systems. The arrows now have the right direction and proportions, and `zlim` can be set.
 - `plot_vector_field` with matplotlib drew too long arrows with too wide heads for vector fields with three
   components in 1D systems with 40 or more grid points.
 - `plot_vector_field` and `plot_vector_field_in_plane` with plotly gave arrows in 3D systems wrong colors

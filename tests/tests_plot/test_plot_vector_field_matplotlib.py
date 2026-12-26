@@ -110,6 +110,41 @@ class TestPlotVectorFieldMatplotlib(unittest.TestCase):
         self.assertIsInstance(fig, matplotlib.figure.Figure)
         self.assertIsInstance(ax, matplotlib.axes.Axes)
 
+    def test_plot_2D_vector_dim3_arrows(self):
+        """The arrows have a suitable length and the right direction, also in systems that are not square."""
+        for xRes, yRes, amplitude in [(21, 21, 1), (101, 101, 50), (61, 21, 0.1)]:
+            with self.subTest(xRes=xRes, yRes=yRes):
+                bs = cf.BaseSystem(2, xRes=xRes, yRes=yRes, plot_lib='matplotlib')
+                bs.a0 = 2
+                angle = bs.x/8 + 0*bs.y
+                field = amplitude*np.array([np.cos(angle), np.sin(angle)*0.6, np.sin(angle)*0.8])
+                field[:, 0, 0] = np.nan
+                spacing = max(xRes//20, 1)
+                fig, ax = bs.plot_vector_field(field)
+
+                # The first segments are the shafts
+                segments = np.array(ax.collections[0]._segments3d)
+                shafts = segments[:len(segments)//3]
+                vectors = np.abs(shafts[:, 0] - shafts[:, 1])
+                expected = np.abs(field[:, ::spacing, ::spacing].reshape(3, -1).T)/amplitude*1.5*spacing/2
+                expected = expected[~np.isnan(expected[:, 0])]
+                vectors = vectors[~np.isnan(vectors[:, 0])]
+                np.testing.assert_allclose(vectors, expected, atol=1e-9)
+
+                # The same length is as long along each axis
+                widths = [np.ptp(ax.get_xlim3d()), np.ptp(ax.get_ylim3d()), np.ptp(ax.get_zlim3d())]
+                np.testing.assert_allclose(ax._box_aspect/widths, (ax._box_aspect/widths)[0])
+
+        # Limits given by the user are kept
+        fig, ax = bs.plot_vector_field(field, zlim=[-2, 3])
+        np.testing.assert_allclose(ax.get_zlim3d(), [-2, 3])
+        fig, ax = bs.plot_vector_field(field, zmax=3)
+        np.testing.assert_allclose(ax.get_zlim3d(), [-5, 3])
+
+        # Fields without any arrows
+        for value in [0, np.nan]:
+            bs.plot_vector_field(value*field)
+
     def test_plot_3D_vector_dim1(self):
         """Test 3D vector field with vector dimension 1."""
         vector_field = (np.random.rand(self.system3D.xRes, self.system3D.yRes, self.system3D.zRes),)
