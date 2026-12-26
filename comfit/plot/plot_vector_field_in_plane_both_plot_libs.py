@@ -22,6 +22,32 @@ from comfit.tool import (
 )
 
 
+def _remove_close_points(points: np.ndarray, min_distance: float = 0.5) -> np.ndarray:
+    """Remove points that are too close to an earlier point.
+
+    marching_cubes often returns several vertices at, or very close to, the same
+    position. Plotly scales the cones by the smallest distance between them, so
+    such vertices would make all the cones too small to see.
+
+    Parameters
+    ----------
+    points : np.ndarray
+        The points, in units of the grid spacing, of shape (number of points, 3).
+    min_distance : float, optional
+        The smallest allowed distance between two points, in units of the grid spacing.
+
+    Returns
+    -------
+    np.ndarray
+        The points that are kept, in the same order.
+    """
+    keep = np.ones(len(points), dtype=bool)
+    neighbors = sp.spatial.cKDTree(points).query_ball_point(points, min_distance)
+    for i in range(len(points)):
+        if keep[i]:
+            keep[[j for j in neighbors[i] if j > i]] = False
+    return points[keep]
+
 def plot_vector_field_in_plane_both_plot_libs(
         self: 'BaseSystem',
         vector_field: np.ndarray,
@@ -83,6 +109,7 @@ def plot_vector_field_in_plane_both_plot_libs(
     height_above_plane = (self.x-position[0])*normal_vector[0] + (self.y-position[1])*normal_vector[1] + (self.z-position[2])*normal_vector[2]
 
     verts, faces, _, _ = marching_cubes(height_above_plane, 0)
+    verts = _remove_close_points(verts)
 
     # Assuming field is defined on the same grid as height_above_plane
     x, y, z = np.mgrid[0:height_above_plane.shape[0], 0:height_above_plane.shape[1], 0:height_above_plane.shape[2]]
@@ -192,6 +219,18 @@ def plot_vector_field_in_plane_both_plot_libs(
                                                 '<b>uz:</b> %{w:.1f} <br>' +
                                                 '<b>|u|:</b> %{customdata:.1f}<extra></extra>',
                                                 customdata=np.sqrt(U_verts**2 + V_verts**2 + W_verts**2).flatten()))
+
+            # Plotly scales the components of the cones by the extent of the data along each axis.
+            # Invisible points at the first and last grid points keep the scales comparable, also when
+            # the plane is normal to an axis.
+            fig.add_trace(go.Scatter3d(x=[xmin, xmax-dx],
+                                    y=[ymin, ymax-dy],
+                                    z=[zmin, zmax-dz],
+                                    mode='markers',
+                                    marker=dict(opacity=0),
+                                    hoverinfo='skip',
+                                    showlegend=False,
+                                    scene=ax['sceneN']))
 
         if kwargs['colorbar'] and not(ax['colorbar']) and not(kwargs['field_is_nan']):
             ax['colormap_object'] = kwargs['colormap_object']

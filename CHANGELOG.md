@@ -191,6 +191,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `plot_vector_field_in_plane` with plotly showed no visible arrows, because several arrows were placed
+  at the same position. Arrows closer than half a grid spacing are now merged, also with matplotlib.
 - `plot_vector_field_in_plane` drew the arrows in the wrong place. `position` and `normal_vector` were
   swapped, so a given plane was not the one that was plotted. With plotly, the x and y coordinates were
   also used as y and z.
@@ -291,7 +293,8 @@ too large/risky for this pass).
 
 ### Documentation
 
-- Regenerated the matplotlib demo figures of `plot_vector_field_in_plane`, which showed the wrong plane.
+- Regenerated the demo figures of `plot_vector_field_in_plane`. The matplotlib figures showed the wrong
+  plane, and the interactive figure was empty.
 - The LLM preprompt on the documentation landing page is now included from the library overview in
   `AGENTS.md`, so there is one text to maintain. `COMFIT_USER_GUIDE.md`, which held a separate copy,
   is removed, and its examples are moved to `AGENTS.md`.

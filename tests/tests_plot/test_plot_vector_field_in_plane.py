@@ -44,6 +44,22 @@ class TestPlotVectorField(unittest.TestCase):
                 shafts = ax.collections[0]._segments3d[:points.shape[1]]
                 np.testing.assert_allclose(np.array([shaft[1] for shaft in shafts]).T, points, atol=1e-3)
 
+    def test_arrows_are_not_too_close(self):
+        """Arrows at the same position would make plotly shrink all of them to nothing."""
+        bs = cf.BaseSystem(3, xRes=11, yRes=11, zRes=11, plot_lib='plotly')
+        field = np.ones([3] + bs.dims)
+
+        for normal_vector, position in [([1, 1, 1], None), ([0, 1, 1], [2, 3, 3]), ([1, 2, 3], [5.2, 5.3, 5.4]), ([0, 0, 1], [5, 5, 5])]:
+            with self.subTest(normal_vector=normal_vector):
+                fig, ax = bs.plot_vector_field_in_plane(field, normal_vector=normal_vector, position=position, spacing=1)
+                arrows = fig.data[0]
+                points = np.array([arrows.x, arrows.y, arrows.z]).T
+                self.assertGreater(len(points), 50)
+                self.assertGreater(np.min(sp.spatial.distance.pdist(points)), 0.49)
+
+                # The data span the whole system, so that plotly scales the axes equally
+                np.testing.assert_allclose([fig.data[1].x, fig.data[1].y, fig.data[1].z], [[0, 10]]*3)
+
     def test_all_matplotlib(self):
         plot_lib = 'matplotlib'
 
