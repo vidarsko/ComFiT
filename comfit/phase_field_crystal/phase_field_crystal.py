@@ -1,3 +1,5 @@
+import itertools
+
 import numpy as np
 from comfit.core.base_system import BaseSystem
 from tqdm import tqdm
@@ -173,6 +175,8 @@ class PhaseFieldCrystal(BaseSystem):
         # self.k is mutated in place below, so any cached calc_k2() result is now stale.
         if hasattr(self, '_k2_cache'):
             del self._k2_cache
+        if hasattr(self, '_displacement_cache'):
+            del self._displacement_cache
 
         if self.dim == 1:
             self.k[0] = self.k[0]/(1+distortion)
@@ -200,17 +204,16 @@ class PhaseFieldCrystal(BaseSystem):
             # Wave vectors transform with the inverse transpose, so that k.r is unchanged
             inverse_transpose_matrix = np.linalg.inv(distortion_matrix).T
 
-            if distortion_is_shear:  
+            if distortion_is_shear or self._is_shear_distorted():
                 self.bool_is_shear_distorted = True
+                self._register_shear(distortion_matrix, distortion_is_shear and not update_q_and_a_vectors)
 
                 # Creating 2D meshgrid
                 X,Y = np.meshgrid(self.x.flatten(),self.y.flatten(), indexing='ij')
 
-                # Applying the strain
-                X0 = X.copy()
-                Y0 = Y.copy()
-                X = distortion_matrix[0,0]*X0 + distortion_matrix[0,1]*Y0
-                Y = distortion_matrix[1,0]*X0 + distortion_matrix[1,1]*Y0
+                # Applying the strain, including that of earlier distortions
+                M = self._shear_matrix
+                X, Y = [M[i,0]*X + M[i,1]*Y for i in range(2)]
 
                 # Updating the x and y coordinates
                 self.X = X
@@ -296,21 +299,16 @@ class PhaseFieldCrystal(BaseSystem):
             # Wave vectors transform with the inverse transpose, so that k.r is unchanged
             inverse_transpose_matrix = np.linalg.inv(distortion_matrix).T
 
-            # if distortion_is_shear:
-            if distortion_is_shear:  
+            if distortion_is_shear or self._is_shear_distorted():
                 self.bool_is_shear_distorted = True
+                self._register_shear(distortion_matrix, distortion_is_shear and not update_q_and_a_vectors)
 
                 # Creating 2D meshgrid
                 X,Y,Z = np.meshgrid(self.x.flatten(),self.y.flatten(), self.z.flatten(), indexing='ij')
 
-                # Applying the strain
-                X0 = X.copy()
-                Y0 = Y.copy()
-                Z0 = Z.copy()
-
-                X = distortion_matrix[0,0]*X0 + distortion_matrix[0,1]*Y0 + distortion_matrix[0,2]*Z0
-                Y = distortion_matrix[1,0]*X0 + distortion_matrix[1,1]*Y0 + distortion_matrix[1,2]*Z0
-                Z = distortion_matrix[2,0]*X0 + distortion_matrix[2,1]*Y0 + distortion_matrix[2,2]*Z0
+                # Applying the strain, including that of earlier distortions
+                M = self._shear_matrix
+                X, Y, Z = [M[i,0]*X + M[i,1]*Y + M[i,2]*Z for i in range(3)]
 
                 # Updating the x and y coordinates
                 self.X = X
@@ -417,6 +415,118 @@ class PhaseFieldCrystal(BaseSystem):
 
         self.rmin = [self.xmin, self.ymin, self.zmin]
         self.rmax = [self.xmax, self.ymax, self.zmax]
+
+    def _is_shear_distorted(self):
+        """Whether a shear distortion has been applied to the PFC."""
+        return getattr(self, 'bool_is_shear_distorted', False)
+
+    def _register_shear(self, distortion_matrix, q_is_left_behind):
+        """Keep track of the total distortion of the grid under shear.
+
+        Parameters
+        ----------
+        distortion_matrix : ndarray
+            The matrix of the distortion being applied.
+        q_is_left_behind : bool
+            Whether the q-vectors do not follow this distortion.
+
+        Returns
+        -------
+        None
+            Updates self._shear_matrix, which maps the coordinates (self.x, self.y, self.z)
+            to the actual positions (self.X, self.Y, self.Z).
+        """
+        self._shear_matrix = distortion_matrix @ getattr(self, '_shear_matrix', np.eye(self.dim))
+        self._q_is_sheared = getattr(self, '_q_is_sheared', True) and not q_is_left_behind
+
+    def _get_coordinates_for_q(self):
+        """Get the coordinates r for which exp(i*q.r) has the periodicity of the system.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        list
+            The coordinates. Under shear, these are the actual positions if the q-vectors
+            were updated with the distortion, and the undistorted ones if they were not.
+        """
+        if self._is_shear_distorted() and self._q_is_sheared:
+            return [self.X, self.Y] if self.dim == 2 else [self.X, self.Y, self.Z]
+        return [self.x, self.y, self.z][:self.dim]
+
+    def _calc_displacement_from_origin_index(self):
+        """Calculate the shortest displacement from the first grid point under shear.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        tuple
+            The displacement vectors, with shape (dim, *dims), and their squared lengths.
+            Rolling them gives the displacement from any other grid point.
+        """
+        if hasattr(self, '_displacement_cache'):
+            return self._displacement_cache
+
+        # The periods are the columns of the matrix periods
+        sizes = []
+        for coordinate, resolution in zip([self.x, self.y, self.z], self.dims):
+            coordinate = coordinate.flatten()
+            sizes.append(resolution*(coordinate[1] - coordinate[0]) if resolution > 1 else 1)
+        periods = self._shear_matrix * np.array(sizes)
+
+        # Positions in units of the periods, between -1/2 and 1/2
+        fractions = np.meshgrid(*[(np.arange(n)/n + 0.5) % 1 - 0.5 for n in self.dims], indexing='ij')
+        start = np.tensordot(periods, np.array(fractions), axes=1)
+
+        # No point is further away than half the sum of the periods, which limits the images needed
+        longest = np.sum(np.linalg.norm(periods, axis=0))/2
+        images = [range(-n, n+1) for n in
+                  (longest*np.linalg.norm(np.linalg.inv(periods), axis=1) + 0.5).astype(int)]
+
+        displacement = start.copy()
+        distance_squared = np.sum(start**2, axis=0)
+        for image in itertools.product(*images):
+            candidate = start + (periods @ np.array(image)).reshape([self.dim] + [1]*self.dim)
+            candidate_squared = np.sum(candidate**2, axis=0)
+            closer = candidate_squared < distance_squared
+            displacement[:, closer] = candidate[:, closer]
+            distance_squared[closer] = candidate_squared[closer]
+
+        self._displacement_cache = (displacement, distance_squared)
+        return self._displacement_cache
+
+    def _calc_region_around_index(self, position_index, radius):
+        """Calculate the region within a given radius of a grid point, also under shear.
+
+        See BaseSystemCalc._calc_region_around_index.
+        """
+        if not self._is_shear_distorted():
+            return super()._calc_region_around_index(position_index, radius)
+
+        _, distance_squared = self._calc_displacement_from_origin_index()
+        return np.roll(distance_squared, position_index, axis=tuple(range(self.dim))) <= radius**2
+
+    def _calc_defect_position(self, defect_density, region_to_integrate, position_index):
+        """Calculate the position of a defect as the center of its density, also under shear.
+
+        See BaseSystemCalc._calc_defect_position.
+        """
+        if not self._is_shear_distorted():
+            return super()._calc_defect_position(defect_density, region_to_integrate, position_index)
+
+        displacement, _ = self._calc_displacement_from_origin_index()
+        weight = region_to_integrate * defect_density
+        weight = weight / np.sum(weight)
+
+        positions = [self.X, self.Y] if self.dim == 2 else [self.X, self.Y, self.Z]
+        return [positions[i][position_index]
+                + np.sum(weight * np.roll(displacement[i], position_index, axis=tuple(range(self.dim))))
+                for i in range(self.dim)]
 
     def conf_strain_to_equilibrium(self):
         """Strain the PFC to equilibrium by adjusting the position variables and k-space variables.
@@ -1317,16 +1427,18 @@ class PhaseFieldCrystal(BaseSystem):
         if eta is None:
             eta = self.eta0
 
+        r = self._get_coordinates_for_q()
+
         for n in range(self.number_of_reciprocal_lattice_modes):
 
             if self.dim == 1:
                 psi += 2 * eta[n] * np.exp(1j * q[n][0] * self.x)
 
             elif self.dim == 2:
-                psi += 2 * eta[n] * np.exp(1j * (q[n][0] * self.x + q[n][1] * self.y))
+                psi += 2 * eta[n] * np.exp(1j * (q[n][0] * r[0] + q[n][1] * r[1]))
 
             elif self.dim == 3:
-                psi += 2 * eta[n] * np.exp(1j * (q[n][0] * self.x + q[n][1] * self.y + q[n][2] * self.z))
+                psi += 2 * eta[n] * np.exp(1j * (q[n][0] * r[0] + q[n][1] * r[1] + q[n][2] * r[2]))
 
         return np.real(psi)
 
@@ -1353,15 +1465,17 @@ class PhaseFieldCrystal(BaseSystem):
 
         order_parameter = self.psi[0]
 
+        r = self._get_coordinates_for_q()
+
         if self.dim == 2:
                 for n in range(number_of_modes):
                     eta[n] = self.ifft(Gaussian_filter_f*self.fft(order_parameter*np.exp(
-                        -1j*self.q[n][0]*self.x - 1j*self.q[n][1]*self.y)))
+                        -1j*self.q[n][0]*r[0] - 1j*self.q[n][1]*r[1])))
 
         elif self.dim == 3:
             for n in range(number_of_modes):
                 eta[n] = self.ifft(Gaussian_filter_f*self.fft(order_parameter*np.exp(
-                    -1j*self.q[n][0]*self.x - 1j*self.q[n][1]*self.y - 1j*self.q[n][2]*self.z  
+                    -1j*self.q[n][0]*r[0] - 1j*self.q[n][1]*r[1] - 1j*self.q[n][2]*r[2]  
                     )))
                 
         return eta
@@ -1638,12 +1752,17 @@ class PhaseFieldCrystal(BaseSystem):
         Raises
         ------
         Exception
-            If the PFC is distorted.
+            If the PFC is sheared and the q-vectors were not updated with the distortion.
         """
 
-        # At the moment (24.09.24 - Vidar), this function only works for unstrained PFCs
-        if hasattr(self,'bool_is_shear_distorted') and self.bool_is_shear_distorted:
-            raise Exception("Dislocation nodes cannot be calculated for distorted PFCs.")
+        # The amplitudes are found relative to q, which must therefore follow the shear
+        if self._is_shear_distorted() and not self._q_is_sheared:
+            raise Exception("Dislocation nodes of a sheared PFC can only be calculated if the q-vectors follow the shear. "
+                            "Use conf_apply_distortion(distortion, update_q_and_a_vectors=True).")
+
+        # Under shear, the Burgers vectors are compared in the undistorted lattice, where the
+        # shortest lattice vectors have similar lengths
+        to_undistorted = np.linalg.inv(self._shear_matrix) if self._is_shear_distorted() else np.eye(self.dim)
 
         alpha = self.calc_dislocation_density()
 
@@ -1666,7 +1785,7 @@ class PhaseFieldCrystal(BaseSystem):
                 biggest_overlap = 0
                 for a in self.a:
                     for sign in [-1, 1]:
-                        overlap = np.dot(Burgers_vector, sign*a)
+                        overlap = np.dot(to_undistorted @ Burgers_vector, sign*(to_undistorted @ a))
                         # print("Burgers vector",Burgers_vector)
                         # print("a-vector",a*sign)
                         # print("overlap",overlap)
@@ -1714,7 +1833,7 @@ class PhaseFieldCrystal(BaseSystem):
                         # print("Burgers vector",Burgers_vector)
                         # print("a-vector",a*sign)
                         # print("overlap",np.dot(Burgers_vector,sign*a))
-                        overlap = np.dot(Burgers_vector, sign*a)
+                        overlap = np.dot(to_undistorted @ Burgers_vector, sign*(to_undistorted @ a))
                         if overlap > biggest_overlap:
                             biggest_overlap = overlap
                             # print("New biggest overlap", overlap)

@@ -1022,6 +1022,68 @@ class BaseSystemCalc:
                      lambda n: 4 * phi(3, n) - phi(2, n)),
         ]
 
+    def _calc_region_around_index(self, position_index: tuple, radius: float) -> np.ndarray:
+        """Calculate the region within a given radius of a grid point (disk in 2D, ball in 3D).
+
+        Parameters
+        ----------
+        position_index : tuple
+            The index of the grid point.
+        radius : float
+            The radius of the region.
+
+        Returns
+        -------
+        numpy.ndarray
+            A boolean array indicating whether a point is within the region.
+        """
+        coordinates = [self.x, self.y, self.z][:self.dim]
+        position = [coordinate.flatten()[index] for coordinate, index in zip(coordinates, position_index)]
+
+        if self.dim == 2:
+            return self.calc_region_disk(position=position, radius=radius)
+        else:
+            return self.calc_region_ball(position=position, radius=radius)
+
+    def _calc_defect_position(
+        self,
+        defect_density: np.ndarray,
+        region_to_integrate: np.ndarray,
+        position_index: tuple
+    ) -> list:
+        """Calculate the position of a defect as the center of its defect density.
+
+        Parameters
+        ----------
+        defect_density : numpy.ndarray
+            The defect density field.
+        region_to_integrate : numpy.ndarray
+            A boolean array giving the region around the defect.
+        position_index : tuple
+            The index of the grid point the region is centered on.
+
+        Returns
+        -------
+        list
+            The position of the defect.
+        """
+        field_to_integrate = region_to_integrate * defect_density
+        field_to_integrate = field_to_integrate / np.sum(field_to_integrate)
+
+        coordinates = [self.x, self.y, self.z][:self.dim]
+        midpoints = [self.xmid, self.ymid, self.zmid][:self.dim]
+        spacings = [self.dx, self.dy, self.dz][:self.dim]
+
+        # Roll the field so that the defect node is at the center
+        shifts = []
+        for axis in range(self.dim):
+            shift = round((coordinates[axis].flatten()[position_index[axis]] - midpoints[axis]) / spacings[axis])
+            field_to_integrate = np.roll(field_to_integrate, -shift, axis=axis)
+            shifts.append(shift)
+
+        return [np.sum(field_to_integrate * coordinates[axis]) + shifts[axis]*spacings[axis]
+                for axis in range(self.dim)]
+
     def calc_defect_nodes(
         self,
         defect_density: np.ndarray,
@@ -1062,33 +1124,6 @@ class BaseSystemCalc:
                 charge_tolerance = 0.2
             if integration_radius is None:
                 integration_radius = self.a0
-            
-            #Auxiliary functions
-            def calc_region(position_index,radius):
-                return self.calc_region_disk(position=[
-                    self.x.flatten()[position_index[0]],
-                    self.y.flatten()[position_index[1]]], 
-                    radius=radius)
-
-            def calc_position_from_region(defect_density,region_to_integrate,position_index):
-                # Calculate the field to integrate
-                field_to_integrate = region_to_integrate * defect_density
-                # Normalize the field to integrate
-                field_to_integrate = field_to_integrate / np.sum(field_to_integrate)
-
-                # Roll the field so that the defect node is at the center
-                Rx = round((self.x.flatten()[position_index[0]] - self.xmid) / self.dx)
-                field_to_integrate = np.roll(field_to_integrate, -Rx, axis=0)
-                Ry = round((self.y.flatten()[position_index[1]] - self.ymid) / self.dy)
-                field_to_integrate = np.roll(field_to_integrate, -Ry, axis=1)
-                
-                x = np.sum(field_to_integrate * self.x) 
-                y = np.sum(field_to_integrate * self.y) 
-
-                x = x + Rx*self.dx
-                y = y + Ry*self.dy
-
-                return [x,y]
 
         elif self.dim == 3:
             if charge_tolerance is None:
@@ -1097,38 +1132,6 @@ class BaseSystemCalc:
             if integration_radius is None:
                 integration_radius = 2*self.a0
 
-            #Auxiliary functions
-            def calc_region(position_index,radius):
-                return self.calc_region_ball(position=[
-                        self.x.flatten()[position_index[0]],
-                        self.y.flatten()[position_index[1]],
-                        self.z.flatten()[position_index[2]]], 
-                        radius=radius)
-            
-            def calc_position_from_region(defect_density,region_to_integrate,position_index):
-                # Calculate the field to integrate
-                field_to_integrate = region_to_integrate * defect_density
-                # Normalize the field to integrate
-                field_to_integrate = field_to_integrate / np.sum(field_to_integrate)
-
-                # Roll the field so that the defect node is at the center
-                Rx = round((self.x.flatten()[position_index[0]] - self.xmid) / self.dx)
-                field_to_integrate = np.roll(field_to_integrate, -Rx, axis=0)
-                Ry = round((self.y.flatten()[position_index[1]] - self.ymid) / self.dy)
-                field_to_integrate = np.roll(field_to_integrate, -Ry, axis=1)
-                Rz = round((self.z.flatten()[position_index[2]] - self.zmid) / self.dz)
-                field_to_integrate = np.roll(field_to_integrate, -Rz, axis=2)
-
-                x = np.sum(field_to_integrate * self.x)
-                y = np.sum(field_to_integrate * self.y)
-                z = np.sum(field_to_integrate * self.z)
-
-                x = x + Rx*self.dx
-                y = y + Ry*self.dy
-                z = z + Rz*self.dz
-
-                return [x,y,z]
-
         #Region to search for defect nodes
         region_to_search = np.ones(self.dims)
 
@@ -1136,7 +1139,7 @@ class BaseSystemCalc:
         position_index = np.unravel_index(np.argmax(defect_density*region_to_search), defect_density.shape)
 
         # Integrate the defect density around this point (i.e. in a disk/ball around)
-        region_to_integrate = calc_region(position_index,
+        region_to_integrate = self._calc_region_around_index(position_index,
                                         radius=integration_radius)
 
         charge = self.calc_integrate_field(defect_density, region_to_integrate)
@@ -1148,19 +1151,19 @@ class BaseSystemCalc:
             defect_node = {}
             defect_node['position_index'] = position_index
 
-            defect_node['position'] = calc_position_from_region(defect_density,region_to_integrate,position_index)
+            defect_node['position'] = self._calc_defect_position(defect_density, region_to_integrate, position_index)
 
             # print("Defect node position: ", defect_node['position'])
             defect_nodes.append(defect_node)
 
-            region_to_exclude_from_search = calc_region(position_index,
+            region_to_exclude_from_search = self._calc_region_around_index(position_index,
                                         radius=2*integration_radius)
         
             region_to_search[region_to_exclude_from_search] = 0
 
             position_index = np.unravel_index(np.argmax(defect_density*region_to_search), defect_density.shape)
 
-            region_to_integrate = calc_region(position_index,
+            region_to_integrate = self._calc_region_around_index(position_index,
                                         radius=integration_radius)
             
             charge = self.calc_integrate_field(defect_density, region_to_integrate)

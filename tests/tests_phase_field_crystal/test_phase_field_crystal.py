@@ -236,6 +236,98 @@ class TestPhaseFieldCrystal(unittest.TestCase):
                     self.assertLess(abs(node['position'][0] - x), 2*pfc.dx)
                     self.assertLess(abs(node['position'][1] - y), 2*pfc.dy)
 
+    def test_phase_field_crystal_2d_dislocation_nodes_sheared(self):
+        """Dislocations follow the crystal when it is sheared, and so do their
+        Burgers vectors (issue #45)."""
+        distortions = [
+            [[[0, 0.05], [0.05, 0]]],
+            [[[0, 0.1], [0, 0]]],
+            [[[0.03, 0.1], [-0.05, -0.04]]],
+            [[[0, 0.6], [0, 0]]],
+            [[[0, 0.1], [0, 0]], [[0, 0], [-0.1, 0]]],  # Two shears
+            [[[0, 0.1], [0, 0]], 0.05],  # A shear followed by a uniform stretch
+        ]
+        for crystal, unit_cells in [(cf.PhaseFieldCrystal2DTriangular, (21, 14)), (cf.PhaseFieldCrystal2DSquare, (21, 21))]:
+            pfc0 = crystal(*unit_cells)
+            sizes = np.array([pfc0.size_x, pfc0.size_y])
+            # One of the dislocations is close to the boundary
+            eta = pfc0.calc_amplitudes_with_dislocation_dipole(
+                x1=0.27*sizes[0], y1=pfc0.ymid, x2=0.97*sizes[0], y2=pfc0.ymid)
+            pfc0.conf_PFC_from_amplitudes(eta)
+            pfc0.evolve_PFC(20)
+            nodes0 = pfc0.calc_dislocation_nodes()
+            self.assertEqual(len(nodes0), 2)
+
+            for steps in distortions:
+                with self.subTest(system=crystal.__name__, distortions=steps):
+                    pfc = copy.deepcopy(pfc0)
+                    F = np.eye(2)
+                    for distortion in steps:
+                        pfc.conf_apply_distortion(distortion, update_q_and_a_vectors=True)
+                        F = (np.eye(2)*(1 + distortion) if isinstance(distortion, float)
+                             else np.eye(2) + np.array(distortion)) @ F
+
+                    nodes = pfc.calc_dislocation_nodes()
+                    self.assertEqual(len(nodes), 2)
+                    for node0 in nodes0:
+                        # Compare in the undistorted system, up to a period
+                        differences = [np.linalg.solve(F, node['position']) - node0['position'] for node in nodes]
+                        distances = [np.linalg.norm(d - sizes*np.round(d/sizes)) for d in differences]
+                        nearest = np.argmin(distances)
+                        self.assertLess(distances[nearest], 0.25*pfc0.a0)
+                        np.testing.assert_allclose(nodes[nearest]['Burgers_vector'], F @ node0['Burgers_vector'], atol=1e-10)
+
+    def test_phase_field_crystal_3d_dislocation_nodes_sheared(self):
+        """The nodes stay on the dislocation ring when the crystal is sheared (issue #45)."""
+        pfc0 = cf.PhaseFieldCrystal3DBodyCenteredCubic(9, 9, 9)
+        radius = pfc0.size_x/4
+        pfc0.conf_PFC_from_amplitudes(pfc0.calc_amplitudes_with_dislocation_ring(
+            position=pfc0.rmid, radius=radius, normal_vector=[0, 0, 1]))
+        pfc0.evolve_PFC(5)
+        Burgers_vector = pfc0.calc_dislocation_nodes()[0]['Burgers_vector']
+
+        for distortion in [[[0, 0.05, 0], [0.05, 0, 0], [0, 0, 0]],
+                           [[0, 0, 0.15], [0, 0, 0], [0, 0, 0]],
+                           [[0.02, 0.1, -0.03], [0, -0.01, 0.07], [0.05, 0, 0.04]]]:
+            with self.subTest(distortion=distortion):
+                pfc = copy.deepcopy(pfc0)
+                pfc.conf_apply_distortion(distortion, update_q_and_a_vectors=True)
+                F = np.eye(3) + np.array(distortion)
+
+                nodes = pfc.calc_dislocation_nodes()
+                self.assertGreaterEqual(len(nodes), 3)
+                for node in nodes:
+                    r = np.linalg.solve(F, node['position']) - pfc0.rmid
+                    self.assertLess(np.hypot(np.hypot(r[0], r[1]) - radius, r[2]), 0.5*pfc0.a0)
+
+                    sign = np.sign(node['Burgers_vector'] @ F @ Burgers_vector)
+                    np.testing.assert_allclose(node['Burgers_vector'], sign*F @ Burgers_vector, atol=1e-10)
+
+                    # The tangent vector follows the ring
+                    tangent = F @ [-r[1], r[0], 0]
+                    self.assertGreater(abs(node['tangent_vector'] @ tangent)/np.linalg.norm(tangent), 0.95)
+
+    def test_phase_field_crystal_amplitudes_sheared(self):
+        """The amplitudes of a perfect crystal are constant also when it is sheared."""
+        pfc = cf.PhaseFieldCrystal2DTriangular(6, 4)
+        pfc.conf_PFC_from_amplitudes()
+        psi = pfc.psi.copy()
+        pfc.conf_apply_distortion([[0, 0.1], [0, 0]], update_q_and_a_vectors=True)
+        eta = pfc.calc_demodulate_PFC()
+        np.testing.assert_allclose(eta, np.mean(eta, axis=(1, 2), keepdims=True)*np.ones(pfc.dims), atol=1e-3)
+        self.assertAlmostEqual(np.mean(eta[0]).real, pfc.A, delta=0.01)
+
+        pfc.conf_PFC_from_amplitudes()
+        np.testing.assert_allclose(pfc.psi, psi, atol=1e-10)
+
+    def test_phase_field_crystal_dislocation_nodes_sheared_without_q(self):
+        """A clear error is raised if the q-vectors did not follow the shear."""
+        pfc = cf.PhaseFieldCrystal2DTriangular(3, 2)
+        pfc.conf_PFC_from_amplitudes()
+        pfc.conf_apply_distortion([[0, 0.1], [0, 0]])
+        with self.assertRaisesRegex(Exception, 'update_q_and_a_vectors=True'):
+            pfc.calc_dislocation_nodes()
+
     def test_phase_field_crystal_distortion_transforms_wave_vectors(self):
         """Derivatives are correct, and q and a stay reciprocal to each other,
         also when the distortion is not symmetric."""

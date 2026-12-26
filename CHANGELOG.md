@@ -191,6 +191,12 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `PhaseFieldCrystal.calc_dislocation_nodes` works for sheared crystals, in 2D and 3D, when the shear was
+  applied with `update_q_and_a_vectors=True`. Without it, an error explains what is needed. (#45)
+- `PhaseFieldCrystal.calc_demodulate_PFC` and `calc_PFC_from_amplitudes` use the actual positions in a sheared
+  crystal whose `q` follows the shear. Before, both were wrong there.
+- `PhaseFieldCrystal.conf_apply_distortion` keeps the positions `X`, `Y` and `Z` correct when a sheared crystal
+  is distorted again. Before, the earlier shear was forgotten.
 - `PhaseFieldCrystal.conf_apply_distortion` gave wrong wave vectors, and thereby wrong derivatives, for
   distortions that are not symmetric, such as simple shear. With `update_q_and_a_vectors=True`, `q` was
   wrong in the same way. Symmetric distortions, which the elastic constants use, are not affected.
