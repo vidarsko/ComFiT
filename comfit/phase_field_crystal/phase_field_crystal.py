@@ -197,7 +197,8 @@ class PhaseFieldCrystal(BaseSystem):
                     distortion_is_shear = True
 
             # Updating the k and dif vectors
-            inverse_distortion_matrix = np.linalg.inv(distortion_matrix)
+            # Wave vectors transform with the inverse transpose, so that k.r is unchanged
+            inverse_transpose_matrix = np.linalg.inv(distortion_matrix).T
 
             if distortion_is_shear:  
                 self.bool_is_shear_distorted = True
@@ -217,8 +218,8 @@ class PhaseFieldCrystal(BaseSystem):
 
                 k00 = self.k[0].copy()
                 k01 = self.k[1].copy()
-                self.k[0] = k00*inverse_distortion_matrix[0,0] + k01*inverse_distortion_matrix[0,1]
-                self.k[1] = k00*inverse_distortion_matrix[1,0] + k01*inverse_distortion_matrix[1,1]
+                self.k[0] = k00*inverse_transpose_matrix[0,0] + k01*inverse_transpose_matrix[0,1]
+                self.k[1] = k00*inverse_transpose_matrix[1,0] + k01*inverse_transpose_matrix[1,1]
 
             else:
                 
@@ -232,8 +233,8 @@ class PhaseFieldCrystal(BaseSystem):
 
                 k00 = self.k[0].copy()
                 k01 = self.k[1].copy()
-                self.k[0] = k00*inverse_distortion_matrix[0,0]
-                self.k[1] = k01*inverse_distortion_matrix[1,1]
+                self.k[0] = k00*inverse_transpose_matrix[0,0]
+                self.k[1] = k01*inverse_transpose_matrix[1,1]
 
             self.dif[0] = 1j*self.k[0]
             self.dif[1] = 1j*self.k[1]
@@ -246,8 +247,8 @@ class PhaseFieldCrystal(BaseSystem):
 
                     q00 = self.q[:,0].copy()
                     q01 = self.q[:,1].copy()
-                    self.q[:,0] = q00*inverse_distortion_matrix[0,0] + q01*inverse_distortion_matrix[0,1]
-                    self.q[:,1] = q00*inverse_distortion_matrix[1,0] + q01*inverse_distortion_matrix[1,1]
+                    self.q[:,0] = q00*inverse_transpose_matrix[0,0] + q01*inverse_transpose_matrix[0,1]
+                    self.q[:,1] = q00*inverse_transpose_matrix[1,0] + q01*inverse_transpose_matrix[1,1]
 
             # Updating the dx and dy
             original_dx = self.dx
@@ -292,7 +293,8 @@ class PhaseFieldCrystal(BaseSystem):
                     distortion_is_shear = True
 
             # Updating the k and dif vectors
-            inverse_distortion_matrix = np.linalg.inv(distortion_matrix)
+            # Wave vectors transform with the inverse transpose, so that k.r is unchanged
+            inverse_transpose_matrix = np.linalg.inv(distortion_matrix).T
 
             # if distortion_is_shear:
             if distortion_is_shear:  
@@ -318,9 +320,9 @@ class PhaseFieldCrystal(BaseSystem):
                 k00 = self.k[0].copy()
                 k01 = self.k[1].copy()
                 k02 = self.k[2].copy()
-                self.k[0] = k00*inverse_distortion_matrix[0,0] + k01*inverse_distortion_matrix[0,1] + k02*inverse_distortion_matrix[0,2]
-                self.k[1] = k00*inverse_distortion_matrix[1,0] + k01*inverse_distortion_matrix[1,1] + k02*inverse_distortion_matrix[1,2]
-                self.k[2] = k00*inverse_distortion_matrix[2,0] + k01*inverse_distortion_matrix[2,1] + k02*inverse_distortion_matrix[2,2]
+                self.k[0] = k00*inverse_transpose_matrix[0,0] + k01*inverse_transpose_matrix[0,1] + k02*inverse_transpose_matrix[0,2]
+                self.k[1] = k00*inverse_transpose_matrix[1,0] + k01*inverse_transpose_matrix[1,1] + k02*inverse_transpose_matrix[1,2]
+                self.k[2] = k00*inverse_transpose_matrix[2,0] + k01*inverse_transpose_matrix[2,1] + k02*inverse_transpose_matrix[2,2]
 
             else:
                 
@@ -340,9 +342,9 @@ class PhaseFieldCrystal(BaseSystem):
                 k01 = self.k[1].copy()
                 k02 = self.k[2].copy()
 
-                self.k[0] = k00*inverse_distortion_matrix[0,0]
-                self.k[1] = k01*inverse_distortion_matrix[1,1]
-                self.k[2] = k02*inverse_distortion_matrix[2,2]
+                self.k[0] = k00*inverse_transpose_matrix[0,0]
+                self.k[1] = k01*inverse_transpose_matrix[1,1]
+                self.k[2] = k02*inverse_transpose_matrix[2,2]
 
             self.dif[0] = 1j*self.k[0]
             self.dif[1] = 1j*self.k[1]
@@ -359,9 +361,9 @@ class PhaseFieldCrystal(BaseSystem):
                     q00 = self.q[:,0].copy()
                     q01 = self.q[:,1].copy()
                     q02 = self.q[:,2].copy()
-                    self.q[:,0] = q00*inverse_distortion_matrix[0,0] + q01*inverse_distortion_matrix[0,1] + q02*inverse_distortion_matrix[0,2]
-                    self.q[:,1] = q00*inverse_distortion_matrix[1,0] + q01*inverse_distortion_matrix[1,1] + q02*inverse_distortion_matrix[1,2]
-                    self.q[:,2] = q00*inverse_distortion_matrix[2,0] + q01*inverse_distortion_matrix[2,1] + q02*inverse_distortion_matrix[2,2]
+                    self.q[:,0] = q00*inverse_transpose_matrix[0,0] + q01*inverse_transpose_matrix[0,1] + q02*inverse_transpose_matrix[0,2]
+                    self.q[:,1] = q00*inverse_transpose_matrix[1,0] + q01*inverse_transpose_matrix[1,1] + q02*inverse_transpose_matrix[1,2]
+                    self.q[:,2] = q00*inverse_transpose_matrix[2,0] + q01*inverse_transpose_matrix[2,1] + q02*inverse_transpose_matrix[2,2]
 
             # Updating the dx and dy
             original_dx = self.dx

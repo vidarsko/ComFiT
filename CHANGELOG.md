@@ -191,6 +191,9 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `PhaseFieldCrystal.conf_apply_distortion` gave wrong wave vectors, and thereby wrong derivatives, for
+  distortions that are not symmetric, such as simple shear. With `update_q_and_a_vectors=True`, `q` was
+  wrong in the same way. Symmetric distortions, which the elastic constants use, are not affected.
 - `plot_vector_field_in_plane` with plotly showed no visible arrows, because several arrows were placed
   at the same position. Arrows closer than half a grid spacing are now merged, also with matplotlib.
 - `plot_vector_field_in_plane` drew the arrows in the wrong place. `position` and `normal_vector` were

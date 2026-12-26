@@ -236,6 +236,35 @@ class TestPhaseFieldCrystal(unittest.TestCase):
                     self.assertLess(abs(node['position'][0] - x), 2*pfc.dx)
                     self.assertLess(abs(node['position'][1] - y), 2*pfc.dy)
 
+    def test_phase_field_crystal_distortion_transforms_wave_vectors(self):
+        """Derivatives are correct, and q and a stay reciprocal to each other,
+        also when the distortion is not symmetric."""
+        systems = [
+            (cf.PhaseFieldCrystal2DTriangular, (2, 1), [[[0, 0.1], [0, 0]], [[0.03, 0.1], [-0.05, -0.04]]]),
+            (cf.PhaseFieldCrystal3DBodyCenteredCubic, (1, 1, 1), [
+                [[0, 0, 0.15], [0, 0, 0], [0, 0, 0]],
+                [[0.02, 0.1, -0.03], [0, -0.01, 0.07], [0.05, 0, 0.04]]]),
+        ]
+        for crystal, unit_cells, distortions in systems:
+            for distortion in distortions:
+                with self.subTest(system=crystal.__name__, distortion=distortion):
+                    pfc = crystal(*unit_cells)
+                    q_dot_a = pfc.q @ pfc.a.T
+                    sizes = np.array([pfc.size_x, pfc.size_y, pfc.size_z][:pfc.dim])
+                    pfc.conf_apply_distortion(distortion, update_q_and_a_vectors=True)
+
+                    np.testing.assert_allclose(pfc.q @ pfc.a.T, q_dot_a, atol=1e-10)
+
+                    # A plane wave with the periodicity of the distorted system, whose
+                    # periods are the columns of F*diag(sizes)
+                    periods = (np.eye(pfc.dim) + np.array(distortion)) * sizes
+                    k = 2*np.pi*np.array([1, 2, -1][:pfc.dim]) @ np.linalg.inv(periods)
+                    r = [pfc.X, pfc.Y] if pfc.dim == 2 else [pfc.X, pfc.Y, pfc.Z]
+                    wave = np.exp(1j*sum(k[i]*r[i] for i in range(pfc.dim)))
+                    for i in range(pfc.dim):
+                        derivative = pfc.ifft(pfc.dif[i]*pfc.fft(wave))
+                        np.testing.assert_allclose(derivative, 1j*k[i]*wave, atol=1e-10)
+
     def test_phase_field_crystal_strain_to_equilibrium_option(self):
         """The crystal is strained to equilibrium by default, but not when
         strain_to_equilibrium is False."""
