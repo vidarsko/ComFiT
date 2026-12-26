@@ -239,6 +239,33 @@ class TestConfigureAxis(unittest.TestCase):
                               expected_xmin=expected_xmin, expected_xmax=expected_xmax,
                               expected_xRes=xRes_val, expected_dx=expected_dx)
 
+    def test_xlim_and_dx_with_ignored_limits(self):
+        # xmin and xmax are trumped by xlim, so they must not change the grid
+        for xlim_val, dx_val in (([-5, 21], 0.5), ([-5.0, 21.0], 0.1), ([0.3, 7.9], 0.2)):
+            expected_xRes = round((xlim_val[1] - xlim_val[0]) / dx_val) + 1
+            expected_dx = (xlim_val[1] - xlim_val[0]) / (expected_xRes - 1)
+
+            for ignored in ({'xmin': -10}, {'xmax': 30}, {'xmin': -10, 'xmax': 30}):
+                args = {'xlim': xlim_val, 'dx': dx_val, **ignored}
+                self.assertAxisConfig(dim=2, name='x', args=args,
+                                      expected_xlim=xlim_val,
+                                      expected_xmin=xlim_val[0], expected_xmax=xlim_val[1] + expected_dx,
+                                      expected_xRes=expected_xRes, expected_dx=expected_dx)
+                bs = cf.BaseSystem(1, **args)
+                self.assertEqual(len(bs.x), expected_xRes)
+                self.assertAlmostEqual(bs.x[1] - bs.x[0], dx_val, places=7)
+
+    def test_xmin_and_xmax_that_do_not_span_an_integer(self):
+        for xmin_val, xmax_val, expected_xRes in ((-5.5, 21, 26), (-5.0, 21.0, 26), (0, 10.7, 11)):
+            expected_dx = (xmax_val - xmin_val) / expected_xRes
+            self.assertAxisConfig(dim=2, name='x', args={'xmin': xmin_val, 'xmax': xmax_val},
+                                  expected_xlim=[xmin_val, xmax_val - expected_dx],
+                                  expected_xmin=xmin_val, expected_xmax=xmax_val,
+                                  expected_xRes=expected_xRes, expected_dx=expected_dx)
+            bs = cf.BaseSystem(1, xmin=xmin_val, xmax=xmax_val)
+            self.assertEqual(len(bs.x), expected_xRes)
+            self.assertAlmostEqual(bs.x[1] - bs.x[0], expected_dx, places=7)
+
     # --- Tests for dimension-dependent defaults ---
 
     def test_1D_defaults(self):

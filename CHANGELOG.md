@@ -152,6 +152,10 @@ too large/risky for this pass).
 
 ### Fixed (numerical results change)
 
+- The grid was wrong when `dx` was given together with `xlim`, `xmin` and `xmax`, and `BaseSystem` crashed
+  when only one of `xmin` and `xmax` was added. `xlim` and `dx` now give the same grid in all cases.
+  `xmin` and `xmax` alone no longer crash when the distance between them is not an integer. The same goes
+  for the y- and z-axes.
 - `BaseSystem.calc_angle_field_vortex_dipole` and `calc_angle_field_vortex_ring` placed the defects twice
   as far from the middle of the grid as the given position, and could distort a ring placed off the middle.
   This affects `conf_insert_vortex_dipole` and `conf_insert_vortex_ring` in `BoseEinsteinCondensate`,

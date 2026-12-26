@@ -171,8 +171,9 @@ def tool_configure_axis(
     elif xlim_NOT_provided and xmin_YUP_provided and xmax_YUP_provided and xRes_NOT_provided and dx_NOT_provided:
         # E.g. xmin = -5, xmax = 21
 
-        xRes = xmax - xmin
-        dx = default_dx
+        # The spacing is the one closest to default_dx that fits the domain
+        xRes = max(round((xmax - xmin) / default_dx), 1)
+        dx = (xmax - xmin) / xRes
         xlim = [xmin, xmax-dx]
     
     elif xlim_NOT_provided and xmin_YUP_provided and xmax_YUP_provided and xRes_NOT_provided and dx_YUP_provided:
@@ -249,7 +250,7 @@ def tool_configure_axis(
 
         tool_print_in_color(f'Warning: Providing {name}lim trumps providing {name}max.', 'yellow')
 
-        xRes = round(xlim[1] - xlim[0]) / dx + 1
+        xRes = round((xlim[1] - xlim[0]) / dx) + 1
         dx = (xlim[1] - xlim[0]) / (xRes-1)
 
         xmin = xlim[0]
@@ -292,7 +293,7 @@ def tool_configure_axis(
 
         tool_print_in_color(f'Warning: Providing {name}lim trumps providing {name}min.', 'yellow')
 
-        xRes = round(xlim[1] - xlim[0]) / dx + 1
+        xRes = round((xlim[1] - xlim[0]) / dx) + 1
         dx = (xlim[1] - xlim[0]) / (xRes-1)
 
         xmin = xlim[0]
@@ -335,7 +336,7 @@ def tool_configure_axis(
 
         tool_print_in_color(f'Warning: Providing {name}lim trumps providing {name}min and {name}max.', 'yellow')
 
-        xRes = round(xlim[1] - xlim[0] / dx) + 1
+        xRes = round((xlim[1] - xlim[0]) / dx) + 1
         dx = (xlim[1] - xlim[0]) / (xRes-1)
 
         xmin = xlim[0]
