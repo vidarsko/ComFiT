@@ -214,7 +214,11 @@ class QuantumMechanics(BaseSystem):
         phi = np.arctan2(self.y,self.x)
 
         R = (2*r/n)**l * np.exp(-r/n) *  sp.special.genlaguerre(n-l-1,2*l+1)(2*r/n)
-        Y = sp.special.sph_harm(m,l,phi,theta)
+        if hasattr(sp.special, 'sph_harm_y'):
+            Y = sp.special.sph_harm_y(l, m, theta, phi)
+        else:
+            # SciPy before version 1.15
+            Y = sp.special.sph_harm(m, l, phi, theta)
         
         return R*Y
     

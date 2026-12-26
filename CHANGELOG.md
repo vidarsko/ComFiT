@@ -207,6 +207,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `QuantumMechanics.calc_hydrogen_state` and `conf_hydrogen_state` crashed with SciPy 1.17 and newer, where
+  `sph_harm` is removed. They now use `sph_harm_y` where it exists.
 - `BoseEinsteinCondensate.conf_external_potential` with `additive=True` ended in infinite recursion when
   the potential was used. The new potential is now added to the existing one.
 - `plot_nodes` in 3D with plotly showed neither the nodes nor their vectors, since the arrows had size

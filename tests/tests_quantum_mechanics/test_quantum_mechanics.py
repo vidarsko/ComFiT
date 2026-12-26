@@ -57,6 +57,28 @@ class TestQuantumMechanics(unittest.TestCase):
         self.assertEqual(qm.psi.shape, (1, qm.xRes, qm.yRes))
         self.assertEqual(qm.psi_f.shape, qm.psi.shape)
 
+    def test_hydrogen_states(self):
+        """The hydrogen states must match the formulas in Cartesian coordinates"""
+        # Odd resolution, so that the nucleus is on the grid
+        qm = cf.QuantumMechanics(3, xlim=[-6, 6], ylim=[-5, 5], zlim=[-4, 4], xRes=13, yRes=11, zRes=9)
+        x, y, z = qm.x, qm.y, qm.z
+        r = np.sqrt(x**2 + y**2 + z**2)
+
+        states = {
+            (1, 0, 0): np.exp(-r) / np.sqrt(4*np.pi),
+            (2, 0, 0): (2 - r) * np.exp(-r/2) / np.sqrt(4*np.pi),
+            (2, 1, 0): np.sqrt(3/(4*np.pi)) * z * np.exp(-r/2),
+            (2, 1, 1): -np.sqrt(3/(8*np.pi)) * (x + 1j*y) * np.exp(-r/2),
+            (2, 1, -1): np.sqrt(3/(8*np.pi)) * (x - 1j*y) * np.exp(-r/2),
+            (3, 2, 1): -4/9 * np.sqrt(15/(8*np.pi)) * z * (x + 1j*y) * np.exp(-r/3),
+        }
+        for (n, l, m), expected in states.items():
+            with self.subTest(n=n, l=l, m=m):
+                qm.conf_hydrogen_state(n, l, m)
+                self.assertEqual(qm.psi.shape, (1, 13, 11, 9))
+                np.testing.assert_allclose(qm.psi[0], expected, atol=1e-12)
+                np.testing.assert_allclose(qm.psi_f, qm.fft(qm.psi))
+
 
 if __name__ == '__main__':
     unittest.main()
