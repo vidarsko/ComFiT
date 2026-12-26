@@ -266,6 +266,20 @@ class TestConfigureAxis(unittest.TestCase):
             self.assertEqual(len(bs.x), expected_xRes)
             self.assertAlmostEqual(bs.x[1] - bs.x[0], expected_dx, places=7)
 
+    def test_dx_that_does_not_divide_the_domain(self):
+        # dx is adjusted, so that it matches the spacing between the points
+        for args, xmin_val, xmax_val, expected_xRes in (({'dx': 0.3}, 0, 101, 337),
+                                                        ({'dx': 0.3, 'xmax': 20.3}, 0, 20.3, 68),
+                                                        ({'dx': 0.3, 'xmax': -5}, -106, -5, 337)):
+            expected_dx = (xmax_val - xmin_val) / expected_xRes
+            self.assertAxisConfig(dim=2, name='x', args=args,
+                                  expected_xlim=[xmin_val, xmax_val - expected_dx],
+                                  expected_xmin=xmin_val, expected_xmax=xmax_val,
+                                  expected_xRes=expected_xRes, expected_dx=expected_dx)
+            bs = cf.BaseSystem(1, **args)
+            self.assertEqual(len(bs.x), expected_xRes)
+            self.assertAlmostEqual(bs.x[1] - bs.x[0], bs.dx, places=10)
+
     # --- Tests for dimension-dependent defaults ---
 
     def test_1D_defaults(self):

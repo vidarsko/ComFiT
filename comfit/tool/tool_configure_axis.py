@@ -95,6 +95,7 @@ def tool_configure_axis(
         xmin = default_xmin
         xmax = default_xmax
         xRes = round((xmax - xmin) / dx)
+        dx = (xmax - xmin) / xRes
         xlim = [xmin, xmax-dx]
     
     elif xlim_NOT_provided and xmin_NOT_provided and xmax_NOT_provided and xRes_YUP_provided and dx_NOT_provided:
@@ -125,6 +126,7 @@ def tool_configure_axis(
 
         xmin = default_xmin if xmax > 0 else xmax-default_xmax
         xRes = round((xmax - xmin) / dx)
+        dx = (xmax - xmin) / xRes
         xlim = [xmin, xmax-dx]
     
     elif xlim_NOT_provided and xmin_NOT_provided and xmax_YUP_provided and xRes_YUP_provided and dx_NOT_provided:

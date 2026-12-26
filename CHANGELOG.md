@@ -152,6 +152,9 @@ too large/risky for this pass).
 
 ### Fixed (numerical results change)
 
+- `dx` given alone or only with `xmax` did not match the distance between the grid points when it did not
+  divide the length of the axis. `dx` is now adjusted to match, as it already was when both `xmin` and
+  `xmax` were given. The same goes for the y- and z-axes.
 - The grid was wrong when `dx` was given together with `xlim`, `xmin` and `xmax`, and `BaseSystem` crashed
   when only one of `xmin` and `xmax` was added. `xlim` and `dx` now give the same grid in all cases.
   `xmin` and `xmax` alone no longer crash when the distance between them is not an integer. The same goes
