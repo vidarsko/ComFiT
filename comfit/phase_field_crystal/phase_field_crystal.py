@@ -634,7 +634,8 @@ class PhaseFieldCrystal(BaseSystem):
         Parameters
         ----------
         type : str
-            The type of polycrystal to create ('circular' or 'four_grain').
+            The type of polycrystal to create ('circular' or 'four_grain'). Both are valid in 2 and 3
+            dimensions. In 3 dimensions, the grains are extended along the z-axis.
         kwargs : dict
             Additional arguments for the polycrystal creation, including:
             
@@ -654,6 +655,9 @@ class PhaseFieldCrystal(BaseSystem):
         """
         # First type of polycrystal, see documentation.
         if type == 'circular':
+            if self.dim == 1:
+                raise Exception("Polycrystal type circular is not valid for 1 dimension.")
+
             # This creates a standard orientation of the crystal
             self.conf_PFC_from_amplitudes()
 
@@ -665,7 +669,11 @@ class PhaseFieldCrystal(BaseSystem):
             psi_rotated = self.calc_PFC_from_amplitudes(rotation=[0,0,rotation])
 
             # Set the rotated field in the inclusion region
-            region  = self.calc_region_disk(position, radius)
+            if self.dim == 2:
+                region = self.calc_region_disk(position, radius)
+            else:
+                # A cylinder along the z-axis, through the whole system
+                region = self.calc_region_cylinder([position[0], position[1], self.zmid], radius, [0,0,1], self.size_z)
             self.psi[0][region] = psi_rotated[region]
             self.psi_f = self.fft(self.psi)
 

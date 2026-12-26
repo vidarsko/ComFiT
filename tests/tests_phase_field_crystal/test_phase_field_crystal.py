@@ -850,6 +850,35 @@ class TestPhaseFieldCrystal(unittest.TestCase):
             except Exception as e:
                 self.fail(f"PFC FCC dislocation identification failed with dislocation type {dislocation_type}: {e}")
 
+    def test_conf_create_polycrystal_circular(self):
+        """The inclusion must be rotated inside a disk in 2D and a cylinder along the z-axis in 3D"""
+        for pfc in [cf.PhaseFieldCrystal2DTriangular(8, 5), cf.PhaseFieldCrystal3DBodyCenteredCubic(4, 4, 2)]:
+            with self.subTest(dim=pfc.dim):
+                position = [0.6*pfc.xmax, 0.4*pfc.ymax] + ([0] if pfc.dim == 3 else [])
+                radius = 0.25*pfc.size_x
+                pfc.conf_create_polycrystal('circular', rotation=0.3, position=position, radius=radius,
+                                            relaxation_time=0)
+
+                inside = (pfc.x - position[0])**2 + (pfc.y - position[1])**2 <= radius**2
+                if pfc.dim == 3:
+                    inside = inside*np.ones((1, 1, pfc.zRes), dtype=bool)
+                expected = np.where(inside, pfc.calc_PFC_from_amplitudes(rotation=[0, 0, 0.3]),
+                                    pfc.calc_PFC_from_amplitudes())
+                np.testing.assert_allclose(pfc.psi[0], expected, atol=1e-12)
+
+    def test_conf_create_polycrystal_evolves(self):
+        for pfc in [cf.PhaseFieldCrystal2DTriangular(8, 5), cf.PhaseFieldCrystal3DBodyCenteredCubic(3, 3, 3)]:
+            for type in ['circular', 'four_grain']:
+                with self.subTest(dim=pfc.dim, type=type):
+                    pfc.conf_create_polycrystal(type, relaxation_time=1)
+                    self.assertTrue(np.all(np.isfinite(pfc.psi)))
+
+    def test_conf_create_polycrystal_1D(self):
+        pfc = cf.PhaseFieldCrystal1DPeriodic(8)
+        for type in ['circular', 'four_grain']:
+            with self.assertRaisesRegex(Exception, 'not valid for 1 dimension'):
+                pfc.conf_create_polycrystal(type)
+
 
 if __name__ == '__main__':
     unittest.main()

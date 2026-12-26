@@ -211,6 +211,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `conf_create_polycrystal('circular')` crashed in 3D. It now creates a cylinder along the z-axis, as the
+  documentation says. In 1D, the error message says that the type is not valid.
 - `NematicLiquidCrystal.plot_field_velocity_and_director` crashed with plotly, and with `plot_lib` given only
   in the call. With plotly it now returns `(fig, ax)` like the other plots, and works in subplots. With
   matplotlib it no longer clears the current figure, and the streamlines and the director are scaled with
