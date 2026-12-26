@@ -18,9 +18,10 @@ A naming-consistency/documentation cleanup pass is underway ahead of/around the 
 (no functional changes — renames and doc fixes only, since names are part of the public API and
 this is a major-version bump). Record every such change in `CHANGELOG.md` under the `[Unreleased]
 - 2.0.0` heading as you make it. If you spot a naming/documentation inconsistency that needs a
-judgment call, more testing, or touches too much surface area to fix in passing, add it to
-`ISSUES.md` instead of guessing — don't leave it undocumented. Keep this file's per-model method
-lists (below) in sync with any renames you make.
+judgment call, more testing, or touches too much surface area to fix in passing, raise it with the
+maintainer and record it as a [GitHub issue](https://github.com/vidarsko/ComFiT/issues) instead of
+guessing — don't leave it undocumented. Keep this file's per-model method lists (below) in sync with
+any renames you make.
 
 This applies to *any* notable change made in this pass, not just renames — a bugfix stumbled into
 while chasing a test failure (e.g. a NumPy-compatibility break), a dependency version bump, a CI
@@ -31,9 +32,9 @@ everything actually changed on disk this session has a matching `CHANGELOG.md` e
 for an incidental fix (as opposed to the renames that are the explicit point of a pass) to slip
 through.
 
-When an `ISSUES.md` naming item gets resolved (a maintainer makes the casing/wording call), add
+When a GitHub issue about naming gets resolved (a maintainer makes the casing/wording call), add
 the resulting rule to `docs/Conventions.md`'s "File naming conventions" or "Programming notation
-conventions" section *before* doing the rename, then remove the item from `ISSUES.md`. This is
+conventions" section *before* doing the rename, then close the issue. This is
 the authoritative, canonical location for naming conventions — not this file, not the README (it
 doesn't mention naming at all) — so every such decision must land there or it's lost to future
 passes. See the `2d`/`3d` casing and the no-caps-for-proper-nouns (`Gaussian` → `gaussian`) rules

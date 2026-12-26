@@ -8,9 +8,9 @@ Full documentation can be found here: [https://comfitlib.com/](https://comfitlib
 A cleanup pass over naming consistency and documentation ahead of 2.0.0. No functional/numerical
 changes are included in this pass — only renames (breaking, since names are part of the public
 API) and documentation fixes, except for those listed under Fixed (numerical results change) and
-Changed (breaking) below. See ISSUES.md for
-consistency issues identified but deliberately deferred (ambiguous naming calls, or changes judged
-too large/risky for this pass).
+Changed (breaking) below. Consistency issues that are deferred (ambiguous naming calls, or changes
+judged too large/risky for this pass) are kept as
+[GitHub issues](https://github.com/vidarsko/ComFiT/issues).
 
 ### Renamed (breaking)
 
