@@ -1,11 +1,15 @@
+from typing import Any, Dict, List, Optional, Tuple, Union
+
 import itertools
 
 import numpy as np
+from numpy.typing import ArrayLike
 from comfit.core.base_system import BaseSystem
 from tqdm import tqdm
 from scipy.optimize import fsolve
 import scipy as sp
 import matplotlib.pyplot as plt
+import plotly.graph_objects as go
 from pprint import pprint
 import copy
 from scipy.optimize import curve_fit
@@ -18,7 +22,7 @@ from comfit.tool.tool_print_in_color import tool_print_in_color
 
 class PhaseFieldCrystal(BaseSystem):
 
-    def __init__(self, dim, **kwargs):
+    def __init__(self, dim: int, **kwargs: Any) -> None:
         """
         Initializes a system to simulate a Phase Field Crystal.
 
@@ -58,7 +62,7 @@ class PhaseFieldCrystal(BaseSystem):
 
         self.Phi = 2*sum(np.array(self.eta0)**2)
 
-    def __str__(self):
+    def __str__(self) -> str:
         """
         Returns a string representation of the object.
         
@@ -112,7 +116,7 @@ class PhaseFieldCrystal(BaseSystem):
     ############ CONFIGURATION FUNCTIONS #################
     #######################################################
 
-    def conf_PFC_from_amplitudes(self, eta=None, rotation=None):
+    def conf_PFC_from_amplitudes(self, eta: Optional[ArrayLike] = None, rotation: Optional[ArrayLike] = None) -> None:
         """
         Configures the PFC from the amplitudes.
         
@@ -138,7 +142,7 @@ class PhaseFieldCrystal(BaseSystem):
         self.psi = np.array([psi] + [np.zeros_like(psi)]*(n_components-1))
         self.psi_f = self.fft(self.psi)
 
-    def conf_advect_PFC(self, u):
+    def conf_advect_PFC(self, u: ArrayLike) -> None:
         """
         Advects the PFC according to the displacement field u.
         
@@ -155,7 +159,7 @@ class PhaseFieldCrystal(BaseSystem):
         self.psi = np.real(self.calc_advect_field(self.psi, u, self.psi_f))
         self.psi_f = self.fft(self.psi)
 
-    def conf_apply_distortion(self, distortion, update_q_and_a_vectors=False):
+    def conf_apply_distortion(self, distortion: ArrayLike, update_q_and_a_vectors: bool = False) -> None:
         """
         Applies a distortion to the PFC.
         
@@ -416,11 +420,11 @@ class PhaseFieldCrystal(BaseSystem):
         self.rmin = [self.xmin, self.ymin, self.zmin]
         self.rmax = [self.xmax, self.ymax, self.zmax]
 
-    def _is_shear_distorted(self):
+    def _is_shear_distorted(self) -> bool:
         """Whether a shear distortion has been applied to the PFC."""
         return getattr(self, 'bool_is_shear_distorted', False)
 
-    def _register_shear(self, distortion_matrix, q_is_left_behind):
+    def _register_shear(self, distortion_matrix: np.ndarray, q_is_left_behind: bool) -> None:
         """Keep track of the total distortion of the grid under shear.
 
         Parameters
@@ -439,7 +443,7 @@ class PhaseFieldCrystal(BaseSystem):
         self._shear_matrix = distortion_matrix @ getattr(self, '_shear_matrix', np.eye(self.dim))
         self._q_is_sheared = getattr(self, '_q_is_sheared', True) and not q_is_left_behind
 
-    def _get_coordinates_for_q(self):
+    def _get_coordinates_for_q(self) -> List[np.ndarray]:
         """Get the coordinates r for which exp(i*q.r) has the periodicity of the system.
 
         Parameters
@@ -456,7 +460,7 @@ class PhaseFieldCrystal(BaseSystem):
             return [self.X, self.Y] if self.dim == 2 else [self.X, self.Y, self.Z]
         return [self.x, self.y, self.z][:self.dim]
 
-    def _calc_displacement_from_origin_index(self):
+    def _calc_displacement_from_origin_index(self) -> Tuple[np.ndarray, np.ndarray]:
         """Calculate the shortest displacement from the first grid point under shear.
 
         Parameters
@@ -500,7 +504,7 @@ class PhaseFieldCrystal(BaseSystem):
         self._displacement_cache = (displacement, distance_squared)
         return self._displacement_cache
 
-    def _calc_region_around_index(self, position_index, radius):
+    def _calc_region_around_index(self, position_index: tuple, radius: float) -> np.ndarray:
         """Calculate the region within a given radius of a grid point, also under shear.
 
         See BaseSystemCalc._calc_region_around_index.
@@ -511,7 +515,12 @@ class PhaseFieldCrystal(BaseSystem):
         _, distance_squared = self._calc_displacement_from_origin_index()
         return np.roll(distance_squared, position_index, axis=tuple(range(self.dim))) <= radius**2
 
-    def _calc_defect_position(self, defect_density, region_to_integrate, position_index):
+    def _calc_defect_position(
+            self,
+            defect_density: np.ndarray,
+            region_to_integrate: np.ndarray,
+            position_index: tuple
+            ) -> list:
         """Calculate the position of a defect as the center of its density, also under shear.
 
         See BaseSystemCalc._calc_defect_position.
@@ -528,7 +537,7 @@ class PhaseFieldCrystal(BaseSystem):
                 + np.sum(weight * np.roll(displacement[i], position_index, axis=tuple(range(self.dim))))
                 for i in range(self.dim)]
 
-    def conf_strain_to_equilibrium(self):
+    def conf_strain_to_equilibrium(self) -> float:
         """Strain the PFC to equilibrium by adjusting the position variables and k-space variables.
         
         Parameters
@@ -619,7 +628,7 @@ class PhaseFieldCrystal(BaseSystem):
 
         return final_strain
 
-    def conf_create_polycrystal(self, type, **kwargs):
+    def conf_create_polycrystal(self, type: str, **kwargs: Any) -> None:
         """Creates a polycrystal.
         
         Parameters
@@ -717,7 +726,7 @@ class PhaseFieldCrystal(BaseSystem):
     #######################################################
     #################### STANDARD #########################
     #######################################################
-    def evolve_PFC(self, number_of_steps, method='ETD2RK', suppress_output=False):
+    def evolve_PFC(self, number_of_steps: int, method: str = 'ETD2RK', suppress_output: bool = False) -> None:
         """Evolves the PFC according to classical PFC dynamics.
         
         Parameters
@@ -754,7 +763,7 @@ class PhaseFieldCrystal(BaseSystem):
             self.psi_f = self.fft(self.psi)
 
     # Nonlinear part conserved
-    def calc_nonlinear_evolution_function_conserved_f(self, psi, t):
+    def calc_nonlinear_evolution_function_conserved_f(self, psi: np.ndarray, t: float) -> np.ndarray:
         """Calculate the nonlinear part of the evolution function for conserved dynamics.
         
         Parameters
@@ -772,7 +781,7 @@ class PhaseFieldCrystal(BaseSystem):
         return -self.calc_k2()*self.fft(self.t * psi ** 2 + self.v * psi ** 3)
 
     # Non-linear part unconserved
-    def calc_nonlinear_evolution_function_unconserved_f(self, psi, t):
+    def calc_nonlinear_evolution_function_unconserved_f(self, psi: np.ndarray, t: float) -> np.ndarray:
         """Calculate the nonlinear part of the evolution function for unconserved dynamics.
         
         Parameters
@@ -793,7 +802,7 @@ class PhaseFieldCrystal(BaseSystem):
     #######################################################
     ##### MECHANICAL EQUILIBRIUM (CONSERVED) ##############
     #######################################################
-    def evolve_PFC_mechanical_equilibrium(self, time, delta_t = 10, method='ETD2RK'):
+    def evolve_PFC_mechanical_equilibrium(self, time: float, delta_t: float = 10, method: str = 'ETD2RK') -> None:
         """Evolves the PFC in mechanical equilibrium.
 
         Parameters
@@ -824,10 +833,10 @@ class PhaseFieldCrystal(BaseSystem):
     ######### HYDRODYNAMIC (CONSERVED) ####################
     #######################################################
 
-    def evolve_PFC_hydrodynamic(self, number_of_steps, 
-                                method = 'ETD2RK',
-                                gamma_S = 2**-6,
-                                rho0 = 2**-6):
+    def evolve_PFC_hydrodynamic(self, number_of_steps: int, 
+                                method: str = 'ETD2RK',
+                                gamma_S: float = 2**-6,
+                                rho0: float = 2**-6) -> None:
         """Evolves the PFC according to hydrodynamic PFC dynamics.
 
         This requires introducing a velocity field, stored in the components
@@ -874,7 +883,7 @@ class PhaseFieldCrystal(BaseSystem):
             self.psi_f = self.fft(self.psi )
 
     # Linear part
-    def calc_omega_hydrodynamic_f(self):
+    def calc_omega_hydrodynamic_f(self) -> np.ndarray:
         """Calculates the hydrodynamic evolution function omega_f.
         
         Parameters
@@ -896,7 +905,7 @@ class PhaseFieldCrystal(BaseSystem):
         return np.array([omega_f]+[-self.gamma_S/self.rho0*k2]*self.dim)
 
     # Nonlinear part
-    def calc_nonlinear_hydrodynamic_evolution_function_f(self, field, t):
+    def calc_nonlinear_hydrodynamic_evolution_function_f(self, field: np.ndarray, t: float) -> np.ndarray:
         """Calculates the hydrodynamic evolution function of the PFC.
         
         Parameters
@@ -931,7 +940,7 @@ class PhaseFieldCrystal(BaseSystem):
     #######################################################
     #######################################################
     
-    def calc_strained_amplitudes(self):
+    def calc_strained_amplitudes(self) -> Tuple[float, ...]:
         """Strains the PFC to equilibrium and returns the amplitudes.
     
         Parameters
@@ -1130,7 +1139,11 @@ class PhaseFieldCrystal(BaseSystem):
         elif number_of_independent_amplitudes == 3:
             return final_strain, psi0, A, B, C, el_lambda, el_mu, el_gamma
 
-    def calc_PFC_free_energy_density_and_chemical_potential(self, field=None, field_f=None):
+    def calc_PFC_free_energy_density_and_chemical_potential(
+            self,
+            field: Optional[np.ndarray] = None,
+            field_f: Optional[np.ndarray] = None
+            ) -> Tuple[np.ndarray, np.ndarray]:
         """Calculates the free energy density and chemical potential of the PFC.
 
         Parameters
@@ -1183,7 +1196,7 @@ class PhaseFieldCrystal(BaseSystem):
         return np.real(free_energy_density), np.real(chemical_potential)
     
 
-    def calc_displacement_field_to_equilibrium(self):
+    def calc_displacement_field_to_equilibrium(self) -> np.ndarray:
         """Calculates the displacement field needed to put the PFC in mechanical equilibrium.
 
         Parameters
@@ -1229,7 +1242,7 @@ class PhaseFieldCrystal(BaseSystem):
         return np.real(self.ifft(u_f))
 
     # Initial configuration methods
-    def _copy_or_create_amplitudes(self, eta=None):
+    def _copy_or_create_amplitudes(self, eta: Optional[ArrayLike] = None) -> np.ndarray:
         """Return amplitude fields that can be modified without changing `eta` or `self.eta0`.
 
         Parameters
@@ -1250,7 +1263,13 @@ class PhaseFieldCrystal(BaseSystem):
 
         return eta
 
-    def calc_amplitudes_with_dislocation(self, eta=None, x=None, y=None, dislocation_type=1):
+    def calc_amplitudes_with_dislocation(
+            self,
+            eta: Optional[ArrayLike] = None,
+            x: Optional[float] = None,
+            y: Optional[float] = None,
+            dislocation_type: int = 1
+            ) -> np.ndarray:
         """Calculate the amplitudes with a single point dislocation inserted.
 
         The angle field of a single dislocation does not fit the periodic boundary conditions, so
@@ -1294,10 +1313,10 @@ class PhaseFieldCrystal(BaseSystem):
 
         return eta
 
-    def calc_amplitudes_with_dislocation_dipole(self, eta=None,
-                                                x1=None, y1=None,
-                                                x2=None, y2=None,
-                                                dislocation_type=1):
+    def calc_amplitudes_with_dislocation_dipole(self, eta: Optional[ArrayLike] = None,
+                                                x1: Optional[float] = None, y1: Optional[float] = None,
+                                                x2: Optional[float] = None, y2: Optional[float] = None,
+                                                dislocation_type: int = 1) -> np.ndarray:
         """Insert a dislocation dipole in the system corresponding to dislocation type and its negative.
 
         The first dislocation has the opposite Burgers vector of the dislocation type, and the second has
@@ -1356,11 +1375,11 @@ class PhaseFieldCrystal(BaseSystem):
 
         return eta
 
-    def calc_amplitudes_with_dislocation_ring(self, eta=None,
-                                                position=None,
-                                                radius=None,
-                                                normal_vector=[0, 0, 1],
-                                                dislocation_type=1):
+    def calc_amplitudes_with_dislocation_ring(self, eta: Optional[ArrayLike] = None,
+                                                position: Optional[ArrayLike] = None,
+                                                radius: Optional[float] = None,
+                                                normal_vector: ArrayLike = [0, 0, 1],
+                                                dislocation_type: int = 1) -> np.ndarray:
         """Insert a dislocation ring in the system corresponding to dislocation type.
 
         The amplitudes are returned, and the PFC is not changed. Use conf_PFC_from_amplitudes to set the PFC.
@@ -1419,7 +1438,11 @@ class PhaseFieldCrystal(BaseSystem):
 
         return eta
 
-    def calc_PFC_from_amplitudes(self, eta=None, rotation=None):
+    def calc_PFC_from_amplitudes(
+            self,
+            eta: Optional[ArrayLike] = None,
+            rotation: Optional[ArrayLike] = None
+            ) -> np.ndarray:
         """Calculate the PFC from the amplitudes.
 
         Parameters
@@ -1473,7 +1496,7 @@ class PhaseFieldCrystal(BaseSystem):
 
         return np.real(psi)
 
-    def calc_demodulate_PFC(self, only_primary_modes=True):
+    def calc_demodulate_PFC(self, only_primary_modes: bool = True) -> np.ndarray:
         """Demodulate the PFC to extract amplitudes.
 
         Parameters
@@ -1511,7 +1534,7 @@ class PhaseFieldCrystal(BaseSystem):
                 
         return eta
 
-    def calc_stress_tensor_microscopic(self):
+    def calc_stress_tensor_microscopic(self) -> np.ndarray:
         """Calculate the microscopic stress of the phase-field crystal.
 
         Parameters
@@ -1564,7 +1587,7 @@ class PhaseFieldCrystal(BaseSystem):
         return stress
 
 
-    def calc_stress_tensor(self):
+    def calc_stress_tensor(self) -> np.ndarray:
         """Calculates the stress of the phase-field crystal.
 
         Parameters
@@ -1600,7 +1623,7 @@ class PhaseFieldCrystal(BaseSystem):
         # return np.real(self.ifft(Gaussian_filter_f))
         return self.ifft(stress_f).real
 
-    def calc_stress_divergence_f(self, field_f = None):
+    def calc_stress_divergence_f(self, field_f: Optional[np.ndarray] = None) -> np.ndarray:
         """Calculates the divergence of the coarse-grained stress tensor h_ij in Fourier space.
 
         Parameters
@@ -1633,7 +1656,7 @@ class PhaseFieldCrystal(BaseSystem):
                 )
 
 
-    def calc_structure_tensor_f(self):
+    def calc_structure_tensor_f(self) -> np.ndarray:
         """Calculates the structure tensor of the phase-field crystal in Fourier space.
 
         Parameters
@@ -1681,7 +1704,7 @@ class PhaseFieldCrystal(BaseSystem):
         return structure_tensor_f
             
 
-    def calc_structure_tensor(self):
+    def calc_structure_tensor(self) -> np.ndarray:
         """Calculates the structure tensor of the phase-field crystal.
 
         Parameters
@@ -1697,7 +1720,7 @@ class PhaseFieldCrystal(BaseSystem):
         return np.real(self.ifft(structure_tensor_f))
         
 
-    def calc_strain_tensor(self):
+    def calc_strain_tensor(self) -> np.ndarray:
         """Calculates the strain of the phase-field crystal.
 
         Parameters
@@ -1727,7 +1750,7 @@ class PhaseFieldCrystal(BaseSystem):
 
 
 
-    def calc_dislocation_density(self, eta = None):
+    def calc_dislocation_density(self, eta: Optional[ArrayLike] = None) -> np.ndarray:
         """Calculates the dislocation density.
 
         Parameters
@@ -1768,7 +1791,7 @@ class PhaseFieldCrystal(BaseSystem):
         return alpha
         
 
-    def calc_dislocation_nodes(self):
+    def calc_dislocation_nodes(self) -> List[Dict[str, Any]]:
         """Calculates the dislocation nodes.
 
         Parameters
@@ -1876,7 +1899,7 @@ class PhaseFieldCrystal(BaseSystem):
 
         return dislocation_nodes
 
-    def calc_orientation_field(self):
+    def calc_orientation_field(self) -> np.ndarray:
         """Calculates the orientation field of the phase-field crystal.
 
         Returns
@@ -1981,7 +2004,7 @@ class PhaseFieldCrystal(BaseSystem):
             
             return orientation_field
                 
-    def calc_free_energy(self):
+    def calc_free_energy(self) -> float:
         """
         Calculate the total free energy of the system by integrating the free energy density over the computational domain.
         
@@ -2004,7 +2027,7 @@ class PhaseFieldCrystal(BaseSystem):
     #######################################################
     ############### PLOTTING FUNCTIONS ####################
     #######################################################
-    def plot_field(self, field, **kwargs):
+    def plot_field(self, field: np.ndarray, **kwargs: Any) -> Tuple[Union[go.Figure, plt.Figure], Any]:
         """Plots the PFC.
 
         Parameters
@@ -2032,7 +2055,7 @@ class PhaseFieldCrystal(BaseSystem):
         
         return super().plot_field(field, **kwargs)
 
-    def plot_PFC(self, **kwargs):
+    def plot_PFC(self, **kwargs: Any) -> Tuple[Union[go.Figure, plt.Figure], Any]:
         """Plots the PFC.
 
         Parameters
@@ -2048,7 +2071,11 @@ class PhaseFieldCrystal(BaseSystem):
         kwargs['colormap'] = kwargs.get('colormap', 'viridis' if self.plot_lib == 'plotly' else 'viridis')
         return self.plot_field(self.psi[0], **kwargs)
 
-    def plot_orientation_field(self, orientation_field=None, **kwargs):
+    def plot_orientation_field(
+            self,
+            orientation_field: Optional[np.ndarray] = None,
+            **kwargs: Any
+            ) -> Tuple[Union[go.Figure, plt.Figure], Any]:
         """Plots the orientation field of the phase-field crystal.
 
         Parameters

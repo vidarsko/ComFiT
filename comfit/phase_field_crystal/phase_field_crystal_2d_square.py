@@ -1,6 +1,9 @@
+from typing import Any, List, Tuple
+
 from comfit.phase_field_crystal.phase_field_crystal import PhaseFieldCrystal
 
 import numpy as np
+from numpy.typing import ArrayLike
 from tqdm import tqdm
 from scipy.optimize import fsolve
 import scipy as sp
@@ -10,7 +13,7 @@ from pprint import pprint
 from comfit.tool.tool_print_in_color import tool_print_in_color
 
 class PhaseFieldCrystal2DSquare(PhaseFieldCrystal):
-    def __init__(self, nx, ny, **kwargs):
+    def __init__(self, nx: int, ny: int, **kwargs: Any) -> None:
         """
         Initialize a phase field crystal system in 2D with a square crystal structure.
 
@@ -133,7 +136,7 @@ class PhaseFieldCrystal2DSquare(PhaseFieldCrystal):
             self.a0 = self.a0 * (1+final_strain)
         
         
-    def calc_proto_amplitudes_conserved(self):
+    def calc_proto_amplitudes_conserved(self) -> Tuple[float, float]:
         """Calculate the proto-amplitudes for the system.
         
         This method finds the optimal amplitude values (A, B) that minimize the free energy
@@ -165,7 +168,7 @@ class PhaseFieldCrystal2DSquare(PhaseFieldCrystal):
 
         return A, B
 
-    def calc_proto_amplitude_equations_conserved(self, vars):
+    def calc_proto_amplitude_equations_conserved(self, vars: ArrayLike) -> List[float]:
         """Calculate the equations for the proto-amplitudes for conserved dynamics.
         
         Parameters
@@ -190,7 +193,7 @@ class PhaseFieldCrystal2DSquare(PhaseFieldCrystal):
 
         return [eq1, eq2]
 
-    def calc_free_energy_from_proto_amplitudes(self, psi0, A, B):
+    def calc_free_energy_from_proto_amplitudes(self, psi0: float, A: float, B: float) -> float:
         """Calculate the free energy of the system from the proto-amplitudes.
         
         Parameters
@@ -212,7 +215,7 @@ class PhaseFieldCrystal2DSquare(PhaseFieldCrystal):
         v = self.v
         return (108*A**4*v + 108*B**4*v + psi0**2*(24 + 6*r + 4*t*psi0 + 3*v*psi0**2) + 24*B**2*(r + psi0*(2*t + 3*v*psi0)) + 24*A**2*(r + 18*B**2*v + 4*B*(t + 3*v*psi0) + psi0*(2*t + 3*v*psi0)))
     
-    def calc_L_f(self):
+    def calc_L_f(self) -> np.ndarray:
         """Calculates the L operator in Fourier space.
 
         Parameters
@@ -227,7 +230,7 @@ class PhaseFieldCrystal2DSquare(PhaseFieldCrystal):
         k2 = self.calc_k2()
         return (1 - k2)*(2 - k2)
 
-    def calc_L_sum_f(self):
+    def calc_L_sum_f(self) -> np.ndarray:
         """Calculate the sum of the L operators in Fourier space. Needed for stress calculation functions.
 
         Returns

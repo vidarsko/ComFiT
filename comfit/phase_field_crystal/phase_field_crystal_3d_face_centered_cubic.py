@@ -1,6 +1,9 @@
+from typing import Any, List, Tuple
+
 from comfit.phase_field_crystal.phase_field_crystal import PhaseFieldCrystal
 
 import numpy as np
+from numpy.typing import ArrayLike
 from tqdm import tqdm
 from scipy.optimize import fsolve
 import scipy as sp
@@ -10,7 +13,7 @@ from pprint import pprint
 from comfit.tool.tool_print_in_color import tool_print_in_color
 
 class PhaseFieldCrystal3DFaceCenteredCubic(PhaseFieldCrystal):
-    def __init__(self, nx, ny, nz, **kwargs):
+    def __init__(self, nx: int, ny: int, nz: int, **kwargs: Any) -> None:
         """
         Initializes a phase field crystal system in 3D with a face centered cubic crystal structure.
 
@@ -124,7 +127,7 @@ class PhaseFieldCrystal3DFaceCenteredCubic(PhaseFieldCrystal):
             self.a0 = self.a0 * (1+final_strain)
 
         
-    def calc_proto_amplitudes_conserved(self):
+    def calc_proto_amplitudes_conserved(self) -> Tuple[float, float]:
         """
         Calculates the proto-amplitudes for the system.
 
@@ -150,7 +153,7 @@ class PhaseFieldCrystal3DFaceCenteredCubic(PhaseFieldCrystal):
 
         return A, B
 
-    def calc_proto_amplitude_equations_conserved(self, vars):
+    def calc_proto_amplitude_equations_conserved(self, vars: ArrayLike) -> List[float]:
         """
         Calculates the equations for the proto-amplitudes for the system in the case of conserved dynamics.
 
@@ -175,7 +178,7 @@ class PhaseFieldCrystal3DFaceCenteredCubic(PhaseFieldCrystal):
 
         return [eq1, eq2]
 
-    def calc_free_energy_from_proto_amplitudes(self, psi0, A, B):
+    def calc_free_energy_from_proto_amplitudes(self, psi0: float, A: float, B: float) -> float:
         """
         Calculates the free energy of the system from the proto-amplitudes.
 
@@ -199,7 +202,7 @@ class PhaseFieldCrystal3DFaceCenteredCubic(PhaseFieldCrystal):
         v = self.v
         return 2*np.pi**3/np.sqrt(3)*(1944*A**4*v + 810*B**4*v + psi0**2*(32 + 18*r + 12*t*psi0 + 9*v*psi0**2) + 108*B**2*(r + psi0*(2*t + 3*v*psi0)) + 144*A**2*( r + 36*B**2*v + 6*B*(t + 3*v*psi0) + psi0*(2*t + 3*v*psi0)))
 
-    def calc_L_f(self):
+    def calc_L_f(self) -> np.ndarray:
         """
         Calculates the L operator in Fourier space.
 
@@ -211,7 +214,7 @@ class PhaseFieldCrystal3DFaceCenteredCubic(PhaseFieldCrystal):
         k2 = self.calc_k2()
         return (1 - k2)*(4/3-k2)
 
-    def calc_L_sum_f(self):
+    def calc_L_sum_f(self) -> np.ndarray:
         """
         Calculates the sum of the L operators in Fourier space. Needed for stress calculation functions.
 

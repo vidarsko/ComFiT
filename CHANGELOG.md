@@ -306,6 +306,7 @@ too large/risky for this pass).
 
 ### Added
 
+- Type hints for all the functions in the `PhaseFieldCrystal` classes (#42).
 - `strain_to_equilibrium` keyword for the 2D and 3D `PhaseFieldCrystal` constructors. The default,
   `True`, strains the crystal to equilibrium as before. With `False`, the crystal keeps `|q| = 1` with
   the proto amplitudes and elastic constants.

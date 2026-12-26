@@ -1,3 +1,5 @@
+from typing import Any
+
 from comfit.phase_field_crystal.phase_field_crystal import PhaseFieldCrystal
 
 import numpy as np
@@ -10,7 +12,7 @@ from comfit.tool.tool_print_in_color import tool_print_in_color
 
 
 class PhaseFieldCrystal3DBodyCenteredCubic(PhaseFieldCrystal):
-    def __init__(self, nx, ny, nz, **kwargs):
+    def __init__(self, nx: int, ny: int, nz: int, **kwargs: Any) -> None:
         """
         Initializes a phase field crystal system in 3D with a body centered cubic crystal structure.
 
@@ -120,7 +122,7 @@ class PhaseFieldCrystal3DBodyCenteredCubic(PhaseFieldCrystal):
             self.conf_apply_distortion([[final_strain,0,0],[0,final_strain,0],[0,0,final_strain]], update_q_and_a_vectors=True)
             self.a0 = self.a0 * (1+final_strain)
 
-    def calc_proto_amplitudes_conserved(self):
+    def calc_proto_amplitudes_conserved(self) -> float:
         """
         Calculates the proto-amplitudes for the system.
 
@@ -144,7 +146,7 @@ class PhaseFieldCrystal3DBodyCenteredCubic(PhaseFieldCrystal):
             A = A_tmp
         return A
 
-    def calc_free_energy_from_proto_amplitudes(self, psi0, A):
+    def calc_free_energy_from_proto_amplitudes(self, psi0: float, A: float) -> float:
         """
         Calculates the free energy of the phase-field crystal from the proto amplitudes.
 
@@ -166,7 +168,7 @@ class PhaseFieldCrystal3DBodyCenteredCubic(PhaseFieldCrystal):
 
         return 4 * np.sqrt(2) * np.pi**3 / 3 * (1620 * A**4 * v + 192 * A**3 * (t + 3 * v * psi0) + psi0**2 * (6 + 6 * r + 4 * t * psi0 + 3 * v * psi0**2) + 72 * A**2 * (r + psi0 * (2 * t + 3 * v * psi0)))
 
-    def calc_L_f(self):
+    def calc_L_f(self) -> np.ndarray:
         """Calculate the L operator in Fourier space.
 
         Returns
@@ -177,7 +179,7 @@ class PhaseFieldCrystal3DBodyCenteredCubic(PhaseFieldCrystal):
         k2 = self.calc_k2()
         return 1 - k2
 
-    def calc_L_sum_f(self):
+    def calc_L_sum_f(self) -> int:
         """Calculate the sum of the L operators in Fourier space. Needed for stress calculation functions.
 
         Returns

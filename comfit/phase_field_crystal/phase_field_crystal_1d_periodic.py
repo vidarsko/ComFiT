@@ -1,3 +1,5 @@
+from typing import Any
+
 from comfit.phase_field_crystal.phase_field_crystal import PhaseFieldCrystal
 
 import numpy as np
@@ -8,7 +10,7 @@ import matplotlib.pyplot as plt
 from pprint import pprint
 
 class PhaseFieldCrystal1DPeriodic(PhaseFieldCrystal):
-    def __init__(self, nx, **kwargs):
+    def __init__(self, nx: int, **kwargs: Any) -> None:
         """
         Initializes a phase field crystal system in 1D with a periodic crystal structure.
 
@@ -74,7 +76,7 @@ class PhaseFieldCrystal1DPeriodic(PhaseFieldCrystal):
         self.a0 = a0
         self.bool_has_defined_length_scale = True
 
-    def calc_proto_amplitudes_conserved(self):
+    def calc_proto_amplitudes_conserved(self) -> float:
         """
         Calculates the proto-amplitudes for the system.
         
@@ -97,7 +99,7 @@ class PhaseFieldCrystal1DPeriodic(PhaseFieldCrystal):
 
         return A
 
-    def calc_free_energy_from_proto_amplitudes(self, psi0, A):
+    def calc_free_energy_from_proto_amplitudes(self, psi0: float, A: float) -> float:
         """
         Calculates the free energy of the system from the proto-amplitudes.
 
@@ -120,7 +122,7 @@ class PhaseFieldCrystal1DPeriodic(PhaseFieldCrystal):
 
         return 2*np.pi*(1/2*psi0**2 + 1/2*r*(psi0**2 + 2*A**2) + 1/3*t*(psi0**3 + 6*psi0*A**2) + 1/4*v*(psi0**4 + 12*psi0**2*A**2 + 6*A**4))
 
-    def calc_L_f(self):
+    def calc_L_f(self) -> np.ndarray:
         """
         Calculates the L operator in Fourier space.
 
@@ -132,7 +134,7 @@ class PhaseFieldCrystal1DPeriodic(PhaseFieldCrystal):
         k2 = self.calc_k2()
         return 1 - k2
 
-    def calc_omega_f(self):
+    def calc_omega_f(self) -> np.ndarray:
         """
         Calculates the free energy of the system.
 
