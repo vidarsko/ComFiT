@@ -15,6 +15,74 @@ from comfit.tool import (
     tool_extract_node_arrays
 )
 
+def _add_node_arrows(fig, ax, positions, vectors, arrow_length, color, name):
+    """Add an arrow at each node of a 3D plot.
+
+    The arrows are drawn with lines rather than cones, since plotly scales the cones by the extent
+    of the data and the spacing between them.
+
+    Parameters
+    ----------
+    fig : go.Figure
+        The figure to add the arrows to.
+    ax : dict
+        The axes dictionary.
+    positions : np.ndarray
+        The positions of the nodes, with shape (number of nodes, 3).
+    vectors : np.ndarray
+        The vectors to show, with shape (number of nodes, 3).
+    arrow_length : float
+        The length of the arrow of the longest vector.
+    color : str
+        The color of the arrows.
+    name : str
+        The name of the vectors, shown in the hover text.
+
+    Returns
+    -------
+    None
+        Adds a trace to the figure.
+    """
+    lengths = np.linalg.norm(vectors, axis=1)
+    max_length = np.nanmax(lengths, initial=0)
+
+    points = []
+    texts = []
+    gap = np.full(3, np.nan) # Lifts the pen
+    for position, vector, length in zip(positions, vectors, lengths):
+        # A vector of zero length has no direction (nor does one that is nan)
+        if not length > 0:
+            continue
+
+        arrow = arrow_length*vector/max_length
+        tip = position + arrow
+        points += [position, tip, gap]
+
+        # Two unit vectors perpendicular to the arrow, for the four lines of the arrowhead
+        direction = vector/length
+        normal1 = np.cross(direction, np.eye(3)[np.argmin(np.abs(direction))])
+        normal1 = normal1/np.linalg.norm(normal1)
+        normal2 = np.cross(direction, normal1)
+        for normal in [normal1, -normal1, normal2, -normal2]:
+            points += [tip, tip - 0.3*arrow + 0.12*np.linalg.norm(arrow)*normal, gap]
+
+        texts += [f'{name}: ({vector[0]:.2f}, {vector[1]:.2f}, {vector[2]:.2f})']*15
+
+    if not points:
+        return
+
+    points = np.array(points)
+    fig.add_trace(go.Scatter3d(x=points[:, 0],
+                               y=points[:, 1],
+                               z=points[:, 2],
+                               mode='lines',
+                               line=dict(width=5, color=color),
+                               name=name,
+                               text=texts,
+                               hoverinfo='text',
+                               showlegend=False,
+                               scene=ax['sceneN']))
+
 def plot_nodes_plotly(
     self: 'BaseSystem',
     nodes: List[Dict],
@@ -141,82 +209,26 @@ def plot_nodes_plotly(
 
         ax = tool_plotly_define_3d_plot_ax(fig, ax)
 
-        x = np.array(node_arrays['x_coordinates'])
-        y = np.array(node_arrays['y_coordinates'])
-        z = np.array(node_arrays['z_coordinates'])
+        positions = np.stack([np.array(node_arrays[f'{axis}_coordinates'])/self.a0 for axis in 'xyz'], axis=-1)
 
-        # Plotting options
-        quiver_scale = 2 # The scale of the quiver arrows
-        if node_arrays['tangent_vector_given']:
+        fig.add_trace(go.Scatter3d(x=positions[:, 0],
+                                   y=positions[:, 1],
+                                   z=positions[:, 2],
+                                   mode='markers',
+                                   marker=dict(size=4, color='black'),
+                                   name='node',
+                                   showlegend=False,
+                                   scene=ax['sceneN']))
 
-            tx = np.array(node_arrays['tangent_vector_x_coordinates'])
-            ty = np.array(node_arrays['tangent_vector_y_coordinates'])
-            tz = np.array(node_arrays['tangent_vector_z_coordinates'])
+        arrow_length = 0.1*min(self.size_x, self.size_y, self.size_z)/self.a0
 
-            fig.add_trace(go.Cone(x=x / self.a0,
-                                  y=y / self.a0,
-                                  z=z / self.a0,
-                                  u=tx,
-                                  v=ty,
-                                  w=tz,
-                                  scene=ax['sceneN'],
-                                  colorscale='Blues',
-                                  sizemode='scaled',
-                                  sizeref=0))
-
-        if node_arrays['velocity_given']:
-
-            vx = np.array(node_arrays['velocity_x_coordinates'])
-            vy = np.array(node_arrays['velocity_y_coordinates'])
-            vz = np.array(node_arrays['velocity_z_coordinates'])
-
-            v2 =vx**2 + vy**2 + vz**2
-            v_norm = np.sqrt(max(v2))
-
-            if v_norm > 0:
-                vx /= v_norm
-                vy /= v_norm
-                vz /= v_norm
-
-            fig.add_trace(go.Cone(x=x / self.a0,
-                                  y=y / self.a0,
-                                  z=z / self.a0,
-                                  u=vx,
-                                  v=vy,
-                                  w=vz,
-                                  scene=ax['sceneN'],
-                                  colorscale='Greens',
-                                  sizemode='scaled',
-                                  sizeref=0))
-
-        if node_arrays['rotation_vector_given']:
-            rx = np.array(node_arrays['rotation_vector_x_coordinates'])
-            ry = np.array(node_arrays['rotation_vector_y_coordinates'])
-            rz = np.array(node_arrays['rotation_vector_z_coordinates'])
-
-
-
-            fig.add_trace(go.Cone(x=x / self.a0,
-                                  y=y / self.a0,
-                                  z=z / self.a0,
-                                  u=rx,
-                                  v=ry,
-                                  w=rz,
-                                  scene=ax['sceneN'],
-                                  colorscale='Reds',
-                                  sizemode='scaled',
-                                  sizeref=0))
-
-            #ax.scatter(node_arrays['x_coordinates'], node_arrays['y_coordinates'], z_coords, marker='o', color='black')\
-            # fig.add_trace(go.Scatter(x=node_arrays['x_coordinates']/self.a0, 
-            #                             y=node_arrays['y_coordinates']/self.a0, 
-            #                             mode='markers', 
-            #                             marker=dict(symbol='circle', color='black')))   #TODO: Check if this works
-
-
-
-
-        
+        for vector, color in [('tangent_vector', 'blue'),
+                              ('velocity', 'green'),
+                              ('Burgers_vector', 'red'),
+                              ('rotation_vector', 'black')]:
+            if node_arrays[f'{vector}_given']:
+                vectors = np.stack([np.array(node_arrays[f'{vector}_{axis}_coordinates']) for axis in 'xyz'], axis=-1)
+                _add_node_arrows(fig, ax, positions, vectors, arrow_length, color, vector.replace('_', ' '))
 
     kwargs['fig'] = fig
     kwargs['ax'] = ax

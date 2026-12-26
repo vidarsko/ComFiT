@@ -143,5 +143,33 @@ class TestPlotField(unittest.TestCase):
             plotted = ax.collections[-1].get_offsets()[0]
           np.testing.assert_allclose(plotted, position[:dim]/bs.a0)
 
+  def test_plot_nodes_arrows_3D(self):
+    # All the vectors of the nodes are shown in plotly, with the right start, direction and relative length
+    bs = cf.BaseSystem(3, plot_lib='plotly', xRes=21, yRes=21, zRes=21)
+    bs.a0 = 2.0
+    nodes = [{'position': np.array([4.0, 8.0, 10.0]), 'tangent_vector': np.array([0, 0, 1]),
+              'Burgers_vector': np.array([1.0, -1.0, 1.0]), 'velocity': np.array([3.0, 0, 4.0]),
+              'rotation_vector': np.array([0, 1.0, 0])},
+             {'position': np.array([12.0, 8.0, 10.0]), 'tangent_vector': np.array([0, 1, 0]),
+              'Burgers_vector': np.array([1.0, 1.0, 1.0]), 'velocity': np.array([0, 2.5, 0]),
+              'rotation_vector': np.array([1.0, 0, 0])}]
+    fig, ax = bs.plot_nodes(nodes)
+    traces = {trace.name: trace for trace in fig.data}
+
+    for vector in ['tangent_vector', 'Burgers_vector', 'velocity', 'rotation_vector']:
+      with self.subTest(vector=vector):
+        trace = traces[vector.replace('_', ' ')]
+        points = np.stack([trace.x, trace.y, trace.z], axis=-1).reshape(len(nodes), -1, 3)
+        longest = max(np.linalg.norm(node[vector]) for node in nodes)
+        for node, (start, tip) in zip(nodes, points[:, :2]):
+          np.testing.assert_allclose(start, node['position']/bs.a0)
+          np.testing.assert_allclose(tip - start, 0.1*21/bs.a0*node[vector]/longest, atol=1e-12)
+
+    # Nodes at rest have no direction to show
+    for node in nodes:
+      node['velocity'] = np.zeros(3)
+    fig, ax = bs.plot_nodes(nodes)
+    self.assertNotIn('velocity', [trace.name for trace in fig.data])
+
 if __name__ == '__main__':
   unittest.main()

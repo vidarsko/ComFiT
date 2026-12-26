@@ -200,6 +200,10 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `plot_nodes` in 3D with plotly showed neither the nodes nor their vectors, since the arrows had size
+  zero, and did not include the Burgers vectors at all. The nodes are now shown as black points, with
+  arrows for the tangent vectors (blue), velocities (green), Burgers vectors (red) and rotation vectors
+  (black), in the same colors as with matplotlib.
 - `plot_nodes` in 3D with matplotlib did not divide the positions by `a0`, as the axes do, so that the nodes
   of a `PhaseFieldCrystal` were drawn outside the plot.
 - `PhaseFieldCrystal.calc_amplitudes_with_dislocation` always crashed, and
