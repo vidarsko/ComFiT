@@ -291,6 +291,7 @@ too large/risky for this pass).
 
 ### Documentation
 
+- Regenerated the matplotlib demo figures of `plot_vector_field_in_plane`, which showed the wrong plane.
 - The LLM preprompt on the documentation landing page is now included from the library overview in
   `AGENTS.md`, so there is one text to maintain. `COMFIT_USER_GUIDE.md`, which held a separate copy,
   is removed, and its examples are moved to `AGENTS.md`.
