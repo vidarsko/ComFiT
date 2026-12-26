@@ -53,6 +53,64 @@ class TestPhaseFieldCrystal(unittest.TestCase):
         # Check if pfc.psi does not contain NaN values
         self.assertFalse(np.any(np.isnan(pfc.psi)), "pfc.psi contains NaN values.")
 
+    def test_phase_field_crystal_2d_triangular_single_dislocation(self):
+        """The dislocation is in the middle of the system by default, and has the right Burgers vector."""
+        pfc = cf.PhaseFieldCrystal2DTriangular(21, 12)
+        eta0 = pfc.eta0.copy()
+
+        for dislocation_type in range(1, 4):
+            with self.subTest(dislocation_type=dislocation_type):
+                pfc.conf_PFC_from_amplitudes(pfc.calc_amplitudes_with_dislocation(dislocation_type=dislocation_type))
+                pfc.evolve_PFC(100)
+
+                # There are also defects at the edges, since a single dislocation is not periodic
+                nodes = [node for node in pfc.calc_dislocation_nodes()
+                         if np.linalg.norm(np.array(node['position']) - pfc.rmid) < 5*pfc.a0]
+                self.assertEqual(len(nodes), 1)
+                self.assertLess(np.linalg.norm(np.array(nodes[0]['position']) - pfc.rmid), pfc.a0)
+                np.testing.assert_allclose(nodes[0]['Burgers_vector'], pfc.a[dislocation_type-1])
+
+        np.testing.assert_array_equal(pfc.eta0, eta0)
+
+    def test_amplitudes_with_several_dislocations(self):
+        """Dislocations can be added to given amplitudes, which are not changed."""
+        pfc = cf.PhaseFieldCrystal2DTriangular(6, 4)
+        pfc3D = cf.PhaseFieldCrystal3DBodyCenteredCubic(3, 3, 3)
+        for name, system, insert in [('single', pfc, pfc.calc_amplitudes_with_dislocation),
+                                     ('dipole', pfc, pfc.calc_amplitudes_with_dislocation_dipole),
+                                     ('ring', pfc3D, pfc3D.calc_amplitudes_with_dislocation_ring)]:
+            with self.subTest(name):
+                first = insert(dislocation_type=1)
+                first_copy = first.copy()
+                both = insert(eta=first, dislocation_type=2)
+                np.testing.assert_array_equal(first, first_copy)
+
+                eta0 = system.eta0.reshape([-1] + [1]*system.dim)
+                np.testing.assert_allclose(both, first*insert(dislocation_type=2)/eta0)
+
+                # One constant per mode is also allowed
+                np.testing.assert_allclose(insert(eta=system.eta0), first)
+
+    def test_two_dislocation_rings(self):
+        """Two rings with different Burgers vectors, given by numpy arrays as positions."""
+        pfc = cf.PhaseFieldCrystal3DBodyCenteredCubic(13, 13, 13)
+        rmid = np.array(pfc.rmid)
+        offset = np.array([0, 0, 3*pfc.a0])
+        eta = pfc.calc_amplitudes_with_dislocation_ring(position=rmid - offset, radius=3*pfc.a0, dislocation_type=1)
+        eta = pfc.calc_amplitudes_with_dislocation_ring(eta=eta, position=rmid + offset, radius=3*pfc.a0,
+                                                        dislocation_type=2)
+        pfc.conf_PFC_from_amplitudes(eta)
+        pfc.evolve_PFC(20)
+
+        types = set()
+        for node in pfc.calc_dislocation_nodes():
+            dislocation_type = 1 if node['position'][2] < rmid[2] else 2
+            types.add(dislocation_type)
+            expected_z = rmid[2] + (offset[2] if dislocation_type == 2 else -offset[2])
+            self.assertAlmostEqual(node['position'][2], expected_z, delta=0.5*pfc.a0)
+            np.testing.assert_allclose(node['Burgers_vector'], pfc.a[dislocation_type-1])
+        self.assertEqual(types, {1, 2})
+
     def test_phase_field_crystal_2d_triangular_initial_amplitudes(self):
 
         params = [

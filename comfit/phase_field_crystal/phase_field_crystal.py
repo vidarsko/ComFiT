@@ -1229,8 +1229,32 @@ class PhaseFieldCrystal(BaseSystem):
         return np.real(self.ifft(u_f))
 
     # Initial configuration methods
+    def _copy_or_create_amplitudes(self, eta=None):
+        """Return amplitude fields that can be modified without changing `eta` or `self.eta0`.
+
+        Parameters
+        ----------
+        eta : array_like, optional
+            The amplitudes, either as fields or as one constant per mode. If None, uses the
+            equilibrium amplitudes.
+
+        Returns
+        -------
+        ndarray
+            A complex array with shape (number of modes, *dims).
+        """
+        eta = np.array(self.eta0 if eta is None else eta, dtype=complex)
+
+        if eta.ndim == 1:
+            eta = eta.reshape([-1] + [1]*self.dim)*np.ones([len(eta)] + self.dims)
+
+        return eta
+
     def calc_amplitudes_with_dislocation(self, eta=None, x=None, y=None, dislocation_type=1):
         """Calculate the amplitudes with a single point dislocation inserted.
+
+        The angle field of a single dislocation does not fit the periodic boundary conditions, so
+        there will also be defects at the edges of the system.
 
         Parameters
         ----------
@@ -1261,8 +1285,7 @@ class PhaseFieldCrystal(BaseSystem):
             x = self.xmid
         if y == None:
             y = self.ymid
-        if eta == None:
-            eta = self.eta0
+        eta = self._copy_or_create_amplitudes(eta)
 
         sn = self.dislocation_charges[dislocation_type - 1]
         for n in range(self.number_of_reciprocal_lattice_modes):
@@ -1315,9 +1338,7 @@ class PhaseFieldCrystal(BaseSystem):
         if y2 == None:
             y2 = self.ymax / 2
 
-        if eta is None:
-            eta = self.eta0.reshape(self.number_of_reciprocal_lattice_modes,1,1)\
-                *np.ones([self.number_of_reciprocal_lattice_modes] + self.dims, dtype=complex)
+        eta = self._copy_or_create_amplitudes(eta)
 
         sn = self.dislocation_charges[dislocation_type - 1]
 
@@ -1363,17 +1384,15 @@ class PhaseFieldCrystal(BaseSystem):
         """
 
         if not (self.dim == 3):
-            raise Exception("The dimension of the system must be 3 to insert a dislocation dipole.")
+            raise Exception("The dimension of the system must be 3 to insert a dislocation ring.")
 
-        if position == None:
+        if position is None:
             position = self.rmid
 
-        if radius == None:
+        if radius is None:
             radius = min(self.rmax)/3
 
-        if eta == None:
-            eta = self.eta0.reshape(self.number_of_reciprocal_lattice_modes,1,1,1)\
-                *np.ones([self.number_of_reciprocal_lattice_modes] + self.dims, dtype=complex)
+        eta = self._copy_or_create_amplitudes(eta)
 
         sn = self.dislocation_charges[dislocation_type - 1]
 

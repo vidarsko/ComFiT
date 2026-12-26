@@ -200,6 +200,10 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `PhaseFieldCrystal.calc_amplitudes_with_dislocation` always crashed, and
+  `calc_amplitudes_with_dislocation_ring` crashed when `eta` or a numpy array as `position` was given, so
+  that several rings could not be inserted. These two and `calc_amplitudes_with_dislocation_dipole` now
+  return a new array instead of changing the given `eta`.
 - `plot_complex_field_in_plane` and `plot_angle_field_in_plane` with matplotlib used the `viridis` colormap
   instead of the cyclic `angle` colormap, so that the angles -π and π had different colors.
 - With matplotlib, plotting in 3D axes that already had a plot removed the first plot. The plots are now drawn
