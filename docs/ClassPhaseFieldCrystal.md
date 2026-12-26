@@ -756,6 +756,17 @@ $$
 Given the equilibrium configuration, we can find more accurate estimates for the equilibrium amplitudes, but evolving the PFC for a few time steps and calculating the amplitudes from the demodulation of the field with the primary RLVs.
 This is done in the `calc_strained_amplitudes` function in the `pfc` class, which also calculates new values for the elastic constants (see below).
 
+You can skip this step with `strain_to_equilibrium=False`:
+
+```python
+pfc = cf.PhaseFieldCrystal3DFaceCenteredCubic(nx, ny, nz, strain_to_equilibrium=False)
+```
+
+The crystal then has $q_0=1$, the proto amplitudes, and the elastic constants given by the expressions in terms of the proto amplitudes.
+It also starts with the residual stress mentioned above.
+For most of the models, this makes little difference, but the fcc crystal is strained by about 3 %, which changes its elastic constants considerably.
+The 1D crystal is never strained when it is initialized.
+
 ## The amplitude approximation - deviations from the ground state
 <!-- markdownlint-disable MD046 -->
 

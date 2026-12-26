@@ -249,6 +249,9 @@ too large/risky for this pass).
 
 ### Added
 
+- `strain_to_equilibrium` keyword for the 2D and 3D `PhaseFieldCrystal` constructors. The default,
+  `True`, strains the crystal to equilibrium as before. With `False`, the crystal keeps `|q| = 1` with
+  the proto amplitudes and elastic constants.
 - `BaseSystem` (and every model class, via `**kwargs`): new `workers` keyword, stored as
   `self.workers`, controlling the number of threads `scipy.fft` uses for `self.fft`/`.ifft` and the
   evolve loops. Defaults to `-1` (all available cores) — see `### Performance` below. Documented in

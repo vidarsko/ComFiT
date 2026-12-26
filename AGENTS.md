@@ -347,5 +347,7 @@ cf.tool_make_animation_gif(number_of_frames - 1)
   `calc_dislocation_density`, `calc_dislocation_nodes`,
   `calc_orientation_field`, `calc_free_energy`, `calc_stress_tensor` (`h_ij`, the response at constant
   macroscopic density). The dynamics are conserved by default; pass `type_of_evolution='unconserved'`
-  to the constructor for unconserved dynamics.
+  to the constructor for unconserved dynamics. The 2D and 3D constructors strain the crystal to
+  equilibrium, which changes `q`, the amplitudes and the elastic constants; pass
+  `strain_to_equilibrium=False` to skip this.
 <!-- --8<-- [end:overview] -->

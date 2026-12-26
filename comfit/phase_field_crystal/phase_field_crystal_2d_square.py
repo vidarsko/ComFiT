@@ -36,6 +36,9 @@ class PhaseFieldCrystal2DSquare(PhaseFieldCrystal):
                     Time step for simulation
                 type_of_evolution : str
                     Type of dynamics ('conserved' or other)
+                strain_to_equilibrium : bool
+                    Whether to strain the crystal to equilibrium, by default True.
+                    If False, |q| = 1 and the proto amplitudes and elastic constants are used.
                 for_properties_calculation : bool
                     Whether this instance is for properties calculation
 
@@ -86,9 +89,11 @@ class PhaseFieldCrystal2DSquare(PhaseFieldCrystal):
         self.el_mu_proto = 16 * self.B_proto ** 2
         self.el_gamma_proto = 8 * self.A_proto ** 2 - 32 * self.B_proto ** 2
 
-        bool_is_for_properties_calculation = kwargs.get('for_properties_calculation', False)
+        # for_properties_calculation marks the unit cell that the equilibrium properties are calculated from
+        bool_strain_to_equilibrium = kwargs.get('strain_to_equilibrium', True) \
+            and not kwargs.get('for_properties_calculation', False)
 
-        if not bool_is_for_properties_calculation:
+        if bool_strain_to_equilibrium:
             tool_print_in_color('Initiating a 2D square PFC model.', 'green')
             kwargs.pop('for_properties_calculation', None)
             pfc = PhaseFieldCrystal2DSquare(1,1,for_properties_calculation=True, type_of_evolution=self.type_of_evolution, **kwargs)
@@ -123,7 +128,7 @@ class PhaseFieldCrystal2DSquare(PhaseFieldCrystal):
         self.a0 = a0
         self.bool_has_defined_length_scale = True
 
-        if not bool_is_for_properties_calculation:
+        if bool_strain_to_equilibrium:
             self.conf_apply_distortion([[final_strain,0],[0,final_strain]], update_q_and_a_vectors=True)
             self.a0 = self.a0 * (1+final_strain)
         

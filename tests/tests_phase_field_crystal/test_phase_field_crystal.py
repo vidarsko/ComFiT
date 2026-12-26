@@ -236,6 +236,36 @@ class TestPhaseFieldCrystal(unittest.TestCase):
                     self.assertLess(abs(node['position'][0] - x), 2*pfc.dx)
                     self.assertLess(abs(node['position'][1] - y), 2*pfc.dy)
 
+    def test_phase_field_crystal_strain_to_equilibrium_option(self):
+        """The crystal is strained to equilibrium by default, but not when
+        strain_to_equilibrium is False."""
+        systems = [
+            (cf.PhaseFieldCrystal2DTriangular, (2, 1)),
+            (cf.PhaseFieldCrystal2DSquare, (2, 2)),
+            (cf.PhaseFieldCrystal3DBodyCenteredCubic, (1, 1, 1)),
+            (cf.PhaseFieldCrystal3DFaceCenteredCubic, (1, 1, 1)),
+            (cf.PhaseFieldCrystal3DSimpleCubic, (1, 1, 1)),
+        ]
+        for crystal, unit_cells in systems:
+            with self.subTest(system=crystal.__name__):
+                default = crystal(*unit_cells)
+                strained = crystal(*unit_cells, strain_to_equilibrium=True)
+                unstrained = crystal(*unit_cells, strain_to_equilibrium=False)
+
+                np.testing.assert_allclose(strained.q, default.q)
+                self.assertLess(np.linalg.norm(default.q[0]), 1 - 1e-6)
+
+                self.assertAlmostEqual(np.linalg.norm(unstrained.q[0]), 1)
+                self.assertAlmostEqual(default.size_x/unstrained.size_x, 1/np.linalg.norm(default.q[0]))
+                self.assertEqual(unstrained.A, unstrained.A_proto)
+                self.assertEqual(unstrained.el_lambda, unstrained.el_lambda_proto)
+                self.assertEqual(unstrained.el_mu, unstrained.el_mu_proto)
+                self.assertEqual(unstrained.el_gamma, unstrained.el_gamma_proto)
+
+                unstrained.conf_PFC_from_amplitudes()
+                unstrained.evolve_PFC(5, suppress_output=True)
+                self.assertTrue(np.all(np.isfinite(unstrained.psi)))
+
     ## Stress and chemical potential tests
     # The unstrained crystals (|q| = 1) with proto amplitudes are used, so that the
     # expressions in Skogvoll et al., Phys. Rev. B 103, 224107 (2021) apply exactly.

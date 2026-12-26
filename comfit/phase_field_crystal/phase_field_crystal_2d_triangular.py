@@ -22,6 +22,8 @@ class PhaseFieldCrystal2DTriangular(PhaseFieldCrystal):
             The number of unit cells in the y direction.
         kwargs : dict
             Additional arguments to set as attributes, possibly overwriting default values.
+            `strain_to_equilibrium` (bool, default True) sets whether the crystal is strained to
+            equilibrium. If False, |q| = 1 and the proto amplitudes and elastic constants are used.
 
         Returns
         -------
@@ -75,9 +77,11 @@ class PhaseFieldCrystal2DTriangular(PhaseFieldCrystal):
         self.el_mu_proto = 3 * self.A_proto ** 2
         self.el_gamma_proto = 0
 
-        bool_is_for_properties_calculation = kwargs.get('for_properties_calculation', False)
+        # for_properties_calculation marks the unit cell that the equilibrium properties are calculated from
+        bool_strain_to_equilibrium = kwargs.get('strain_to_equilibrium', True) \
+            and not kwargs.get('for_properties_calculation', False)
 
-        if not bool_is_for_properties_calculation:
+        if bool_strain_to_equilibrium:
             tool_print_in_color('Initiating a 2D triangular PFC model.', 'green')
             kwargs.pop('for_properties_calculation', None)
             pfc = PhaseFieldCrystal2DTriangular(1,1,for_properties_calculation=True, type_of_evolution=self.type_of_evolution, **kwargs)
@@ -111,7 +115,7 @@ class PhaseFieldCrystal2DTriangular(PhaseFieldCrystal):
         self.a0 = a0
         self.bool_has_defined_length_scale = True
         
-        if not bool_is_for_properties_calculation:
+        if bool_strain_to_equilibrium:
             self.conf_apply_distortion([[final_strain,0],[0,final_strain]], update_q_and_a_vectors=True)
             self.a0 = self.a0 *(1+final_strain)
 
