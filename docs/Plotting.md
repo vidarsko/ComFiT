@@ -44,6 +44,7 @@ $$
 
 | Keyword | Definition | Default value |
 | ------------------ | --------------- | ----------- |
+| `plot_lib` | The plotting library, `'plotly'` or `'matplotlib'` | `bs.plot_lib` |
 | `xlabel` | The label on the x-axis | $x/a_0$ |
 | `ylabel` | The label on the y-axis | $\left \lbrace \begin{array}{c} \texttt{none} \\ y/a_0 \\  y/a_0 \\ \end{array} \right \rbrace$ |
 | `zlabel` | The label on the z-axis | $\left \lbrace \begin{array}{c} \texttt{none} \\ \texttt{none} \\  z/a_0 \\ \end{array} \right \rbrace$ |
@@ -64,8 +65,14 @@ $$
 | `vlim_symmetric` | A Boolean parameter specifying whether the value limits should be symmetric. Only relevant for `plot_field`. | `False` |
 | `colorbar` | Boolean parameter indicating whether or not to plot the colorbar | `True` (if applicable) |
 | `colormap` | String specifying the colormap to be used | Varies |
-| `grid` | Boolean parameter indicating whether or not to plot the axes grid | `False` |
+| `grid` | Boolean parameter indicating whether or not to plot the axes grid | Varies |
+| `axis_equal` | Boolean parameter indicating whether or not to use the same scale on all the axes | $\left \lbrace \begin{array}{c} \texttt{False} \\ \texttt{True} \\ \texttt{True} \\ \end{array} \right \rbrace$ |
+| `size` | List or tuple consisting of the width and height of the figure in pixels. Only applicable for `plotly`. | None |
 | `opacity` | The opacity of the plot, from 0 (transparent) to 1. Only relevant for `plot_field` in two and three dimensions. | 1 if `dim` $=2$, 0.5 if `dim` $=3$ |
+| `number_of_layers` | The number of isosurfaces, evenly spaced between the lower and upper value limits. Only relevant for `plot_field` in three dimensions. | 1 |
+| `layer_values` | List of the values at which to draw isosurfaces. If `layer_values` is provided, it trumps any provided `number_of_layers`. Only relevant for `plot_field` in three dimensions. | None |
+| `plot_method` | How to show a complex field: `'phase_angle'` or `'3Dsurface'` in two dimensions, and `'phase_angle'` or `'phase_blob'` in three. Only relevant for `plot_complex_field`. | $\left \lbrace \begin{array}{c} \texttt{none} \\ \texttt{'phase\_angle'} \\ \texttt{'phase\_blob'} \\ \end{array} \right \rbrace$ |
+| `phase_blob_threshold` | The modulus at which to draw the surface when `plot_method='phase_blob'`, as a fraction of its maximum | 0.5 |
 | `plot_shadows` | Boolean parameter indicating whether or not to plot the shadows of the objects. Only applicable for `plot_complex_field`. | `True` |
 | `fig` | `plotly` or `matplotlib` figure handle | None |
 | `ax` | `matplotlib` axis handle or dictionary with subplot properties | None |
@@ -81,9 +88,8 @@ $$
 | `x` | A custom 1D x-coordinate array with the same shape as `bs.x`. | `bs.x` |
 | `y` | A custom 1D y-coordinate array with the same shape as `bs.y`. | `bs.y` |
 | `z` | A custom 1D z-coordinate array with the same shape as `bs.z`. | `bs.z` |
-| `X` | A custom nD x-coordinate array. | None |
-| `Y` | A custom nD y-coordinate array. | None |
-| `Z` | A custom nD z-coordinate array. | None |
+| `X` | A custom 2D x-coordinate array. Only relevant for `plot_field` in two dimensions, and must be given together with `Y`. | None |
+| `Y` | A custom 2D y-coordinate array, see `X`. | None |
 | `fourier` | Boolean parameter indicating whether or not the field to plot is in Fourier space | `False` |
 
 ## Subplots
@@ -235,6 +241,20 @@ Real fields are fields that take real values, for example the temperature in a r
 #### `plot_field`
 
 The `plot_field` function is used to plot a real field.
+
+In three dimensions, the field is shown by isosurfaces, which are half transparent by default so that the inner ones are visible.
+Use `number_of_layers` or `layer_values` to choose the isosurfaces, and `opacity` to choose how transparent they are:
+
+```python
+bs.plot_field(field, number_of_layers=3, opacity=0.2)
+```
+
+In two dimensions, a low `opacity` is useful for showing one field on top of another in the same axes:
+
+```python
+fig, ax = bs.plot_field(field1)
+fig, ax = bs.plot_field(field2, fig=fig, ax=ax, opacity=0.5)
+```
 
 <!-- markdownlint-disable MD046 -->
 ??? example "Example"

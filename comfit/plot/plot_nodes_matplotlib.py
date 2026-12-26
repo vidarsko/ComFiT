@@ -30,7 +30,7 @@ def plot_nodes_matplotlib(
         List of node dictionaries containing position and property information
     kwargs : Any
         Keyword arguments for customizing the plot. See 
-        https://comfitlib.com/ClassBaseSystem/ for full list.
+        https://comfitlib.com/Plotting/ for full list.
 
     Returns
     -------

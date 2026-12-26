@@ -17,7 +17,7 @@ def plot_field_velocity_and_director_matplotlib(self, field, velocity, director,
         The director to be plotted.
     **kwargs : Any
         Keyword arguments for the plot.
-        See https://comfitlib.com/ClassBaseSystem/
+        See https://comfitlib.com/Plotting/
         for a full list of keyword arguments.
 
     Returns

@@ -254,7 +254,7 @@ class BaseSystemPlot:
         field : np.ndarray
             Field to be plotted.
         kwargs : Any
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/ 
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/ 
             for a full list of keyword arguments.
 
         Returns
@@ -292,7 +292,7 @@ class BaseSystemPlot:
         complex_field : np.ndarray
             Complex field to be plotted.
         kwargs : Any
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/
             for a full list of keyword arguments.
         
         Returns
@@ -331,7 +331,7 @@ class BaseSystemPlot:
         angle_field : np.ndarray
             Angle field to be plotted.
         kwargs : Any
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/
             for a full list of keyword arguments.
         
         Returns
@@ -372,7 +372,7 @@ class BaseSystemPlot:
         vector_field : np.ndarray
             Vector field to be plotted.
         kwargs : Any
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/
             for a full list of keyword arguments.
         
         Returns
@@ -418,7 +418,7 @@ class BaseSystemPlot:
         position : np.ndarray, optional
             Position of the plane. If None, the position will be calculated.
         kwargs : Any
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/
             for a full list of keyword arguments.
         
         Returns
@@ -468,7 +468,7 @@ class BaseSystemPlot:
         position : np.ndarray, optional
             Position of the plane. If None, the position will be calculated.
         kwargs : Any
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/
             for a full list of keyword arguments.
 
         Returns
@@ -519,7 +519,7 @@ class BaseSystemPlot:
         position : np.ndarray, optional
             Position of the plane. If None, the position will be calculated.
         kwargs : Any
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/
             for a full list of keyword arguments.
         
         Returns
@@ -567,7 +567,7 @@ class BaseSystemPlot:
         spacing : float, optional
             Spacing between the vectors.
         kwargs : Any
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/
             for a full list of keyword arguments.
         
         Returns
@@ -606,7 +606,7 @@ class BaseSystemPlot:
         nodes : np.ndarray
             Nodes to be plotted.
         kwargs : Any
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/
             for a full list of keyword arguments.
         
         Returns

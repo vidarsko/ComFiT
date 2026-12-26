@@ -324,6 +324,9 @@ too large/risky for this pass).
 
 ### Documentation
 
+- `docs/Plotting.md`: the keywords `plot_lib`, `axis_equal`, `size`, `number_of_layers`, `layer_values`,
+  `plot_method` and `phase_blob_threshold` are added to the table, `Z`, which does not exist, is removed, and
+  the use of `opacity` is described. The docstrings of the plotting functions now link to this page.
 - All the code examples in `docs/Plotting.md` now run as written. The matplotlib examples lacked
   `plot_lib='matplotlib'` and `fig=fig`, some plotly examples lacked the import of numpy, and the keywords
   `hold` and `figsize`, which do not exist, are removed. The description of what happens to existing plots

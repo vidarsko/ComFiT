@@ -35,7 +35,7 @@ def plot_field_plotly(
     field : np.ndarray
         The field to be plotted.
     kwargs : Any
-        Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/ 
+        Keyword arguments for the plot. See https://comfitlib.com/Plotting/ 
         for a full list of keyword arguments.
 
     Returns

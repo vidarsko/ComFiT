@@ -1981,7 +1981,7 @@ class PhaseFieldCrystal(BaseSystem):
         field : ndarray
             The field to plot.
         kwargs : dict
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/ for a full list of keyword arguments.
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/ for a full list of keyword arguments.
             
         Returns
         -------
@@ -2007,7 +2007,7 @@ class PhaseFieldCrystal(BaseSystem):
         Parameters
         ----------
         kwargs : dict
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/ for a full list of keyword arguments.
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/ for a full list of keyword arguments.
             
         Returns
         -------
@@ -2025,7 +2025,7 @@ class PhaseFieldCrystal(BaseSystem):
         orientation_field : ndarray, optional
             The orientation field to plot. If None, it will be calculated.
         kwargs : dict
-            Keyword arguments for the plot. See https://comfitlib.com/ClassBaseSystem/ for a full list of keyword arguments.
+            Keyword arguments for the plot. See https://comfitlib.com/Plotting/ for a full list of keyword arguments.
 
         Returns
         -------
