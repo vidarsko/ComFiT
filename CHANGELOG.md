@@ -191,6 +191,10 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `plot_vector_field` and `plot_vector_field_in_plane` with plotly gave arrows in 3D systems wrong colors
+  when the system was not cubic, and colors that did not match the color bar when the shortest arrow was not
+  zero. Such systems are now also drawn with their true proportions rather than as a cube, and the hover text
+  gives the actual components.
 - `plot_vector_field` with plotly drew nearly invisible arrows for vector fields with three components in 2D
   systems. The arrows now show the direction and the colors the length, also in systems that are not square,
   the hover text gives the actual components, and `zlim` can be set.

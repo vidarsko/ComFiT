@@ -10,9 +10,9 @@ import scipy as sp
 
 # Third-party library imports
 from skimage.measure import marching_cubes
-import plotly.graph_objects as go
 
 # Local application imports
+from comfit.plot.plot_vector_field_plotly import _add_arrows, _add_equal_extents, _set_true_proportions
 from comfit.tool import (
     tool_matplotlib_define_3d_plot_ax,
     tool_plotly_define_3d_plot_ax,
@@ -145,22 +145,6 @@ def plot_vector_field_in_plane_both_plot_libs(
     else:
         W_verts = np.zeros(U_verts.shape)
 
-    # Normalize the vectors
-    max_vector = np.nanmax(np.sqrt(U_verts ** 2 + V_verts ** 2 + W_verts ** 2))
-    U_verts = U_verts / max_vector
-    V_verts = V_verts / max_vector
-    W_verts = W_verts / max_vector
-
-    # Scale factors
-    vx_scale = kwargs.get('vx_scale', spacing*self.dx)
-    vy_scale = kwargs.get('vy_scale', spacing*self.dy)
-    vz_scale = kwargs.get('vz_scale', spacing*self.dz)
-
-    # Scaling
-    U_verts = vx_scale*U_verts
-    V_verts = vy_scale*V_verts
-    W_verts = vz_scale*W_verts
-
     # Extract coordinates
     x = kwargs.get('x', self.x/self.a0).flatten()
     dx = x[1] - x[0]
@@ -199,38 +183,21 @@ def plot_vector_field_in_plane_both_plot_libs(
         ax = tool_plotly_define_3d_plot_ax(fig, ax) #Defines sceneN, plot_dimension
 
         ax['vmin'] = kwargs.get('vmin', 0)
-        ax['vmax'] = kwargs.get('vmax', np.max(max_vector))
+        ax['vmax'] = kwargs.get('vmax', np.max(np.sqrt(U_verts**2 + V_verts**2 + W_verts**2), initial=0))
+
+        limits = [xmin, xmax-dx], [ymin, ymax-dy], [zmin, zmax-dz]
+        if kwargs['axis_equal']:
+            _set_true_proportions(self, fig, ax, kwargs, *limits)
 
         if not kwargs['field_is_nan']:
-            fig.add_trace(go.Cone(  x=x.flatten(), 
-                                    y=y.flatten(), 
-                                    z=z.flatten(), 
-                                    u=U_verts.flatten(), 
-                                    v=V_verts.flatten(), 
-                                    w=W_verts.flatten(), 
-                                    colorscale=kwargs['colormap_object'], 
-                                    sizemode='scaled', 
-                                    sizeref=1, 
-                                    showscale=False, 
-                                    scene = ax['sceneN'],
-                                    hovertemplate='<b>x:</b> %{x:.1f} a₀ <br>' +
-                                                '<b>ux:</b> %{u:.1f} <br>' +
-                                                '<b>uy:</b> %{v:.1f} <br>' +
-                                                '<b>uz:</b> %{w:.1f} <br>' +
-                                                '<b>|u|:</b> %{customdata:.1f}<extra></extra>',
-                                                customdata=np.sqrt(U_verts**2 + V_verts**2 + W_verts**2).flatten()))
+            # Scale factors
+            vx_scale = kwargs.get('vx_scale', 1)
+            vy_scale = kwargs.get('vy_scale', 1)
+            vz_scale = kwargs.get('vz_scale', 1)
 
-            # Plotly scales the components of the cones by the extent of the data along each axis.
-            # Invisible points at the first and last grid points keep the scales comparable, also when
-            # the plane is normal to an axis.
-            fig.add_trace(go.Scatter3d(x=[xmin, xmax-dx],
-                                    y=[ymin, ymax-dy],
-                                    z=[zmin, zmax-dz],
-                                    mode='markers',
-                                    marker=dict(opacity=0),
-                                    hoverinfo='skip',
-                                    showlegend=False,
-                                    scene=ax['sceneN']))
+            _add_arrows(fig, ax, x, y, z, U_verts, V_verts, W_verts,
+                        vx_scale, vy_scale, vz_scale, kwargs['colormap_object'], sizeref=1)
+            _add_equal_extents(fig, ax, *limits)
 
         if kwargs['colorbar'] and not(ax['colorbar']) and not(kwargs['field_is_nan']):
             ax['colormap_object'] = kwargs['colormap_object']
@@ -246,7 +213,16 @@ def plot_vector_field_in_plane_both_plot_libs(
         ax = tool_matplotlib_define_3d_plot_ax(fig, ax)
         kwargs['plot_is_3D'] = True
 
-        ax.quiver(x, y, z, U_verts, V_verts, W_verts, color='blue')
+        # Normalize the vectors
+        max_vector = np.max(np.sqrt(U_verts**2 + V_verts**2 + W_verts**2), initial=0)
+        max_vector = max_vector if max_vector > 0 else 1
+
+        # Scale factors
+        vx_scale = kwargs.get('vx_scale', spacing*self.dx)
+        vy_scale = kwargs.get('vy_scale', spacing*self.dy)
+        vz_scale = kwargs.get('vz_scale', spacing*self.dz)
+
+        ax.quiver(x, y, z, vx_scale*U_verts/max_vector, vy_scale*V_verts/max_vector, vz_scale*W_verts/max_vector, color='blue')
 
         kwargs['fig'] = fig
         kwargs['ax'] = ax

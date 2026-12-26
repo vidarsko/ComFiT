@@ -627,7 +627,9 @@ W = vz_scale*W
 ```
 
 With `plotly`, the cases `dim=1` with $n=2$ or $n=3$, and `dim=2` with $n=3$, are exceptions: the arrows show the directions of the vectors, and the colors show their lengths.
-The axes normal to the system then have no values, and the scale factors multiply the components directly.
+The axes normal to the system then have no values.
+For all three-dimensional plots of vector fields with `plotly`, the scale factors multiply the components directly, and the default values are 1.
+They change the directions and relative lengths of the arrows, while the overall size is set by the spacing between them.
 
 The following table summarizes the behavior of the `plot_vector_field` function.
 

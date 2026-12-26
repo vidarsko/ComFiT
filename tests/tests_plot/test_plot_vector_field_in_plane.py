@@ -32,10 +32,8 @@ class TestPlotVectorField(unittest.TestCase):
                 self.assertGreater(points.shape[1], 50)
                 np.testing.assert_allclose(np.dot(normal_vector, points - position[:, None]), 0, atol=1e-3)
 
-                # The field is the position itself, normalized by its largest length and
-                # taken from the nearest grid point
+                # The field is the position itself, taken from the nearest grid point
                 shown = np.array([arrows.u, arrows.v, arrows.w])
-                shown = shown*ax['vmax']
                 self.assertLess(np.max(np.abs(shown - points)), 1)
 
                 fig, ax = bs.plot_vector_field_in_plane(field, position=position, normal_vector=normal_vector, spacing=1,

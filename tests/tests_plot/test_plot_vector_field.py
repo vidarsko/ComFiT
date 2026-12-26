@@ -101,6 +101,44 @@ class TestPlotVectorField(unittest.TestCase):
                     self.assertLess(axis.range[0], np.min(positions))
                     self.assertGreater(axis.range[1], np.max(positions))
 
+    def test_3d_system_plotly_arrows(self):
+        """The arrows have the right color, also in systems that are not cubic."""
+        for xRes in [11, 31]:
+            bs = cf.BaseSystem(3, xRes=xRes, yRes=11, zRes=11, plot_lib='plotly')
+            o = np.zeros(bs.dims)
+            components = 3*np.array([np.cos(bs.x/8) + o, np.sin(bs.x/8)*np.cos(bs.y/8) + o, np.sin(bs.x/8)*np.sin(bs.y/8) + o])
+            plots = {
+                'one component': lambda **kwargs: bs.plot_vector_field(components[:1], spacing=5, **kwargs),
+                'two components': lambda **kwargs: bs.plot_vector_field(components[:2], spacing=5, **kwargs),
+                'three components': lambda **kwargs: bs.plot_vector_field(components, spacing=5, **kwargs),
+                'in plane': lambda **kwargs: bs.plot_vector_field_in_plane(components, **kwargs),
+            }
+            for name, plot in plots.items():
+                for scale in [1, 5]:
+                    with self.subTest(xRes=xRes, plot=name, scale=scale):
+                        fig, ax = plot(vx_scale=scale, vy_scale=scale, vz_scale=scale)
+                        arrows, extent = fig.data[:2]
+
+                        # The colors follow the actual lengths
+                        lengths = np.linalg.norm([arrows.u, arrows.v, arrows.w], axis=0)
+                        np.testing.assert_allclose(arrows.customdata[:, 3], lengths/scale)
+                        self.assertEqual(arrows.cmin, 0)
+                        self.assertAlmostEqual(arrows.cmax, np.max(lengths))
+                        self.assertAlmostEqual(ax['vmax'], np.max(lengths)/scale)
+
+                        # The data have the same extent in all directions
+                        for coordinate in [extent.x, extent.y, extent.z]:
+                            self.assertAlmostEqual(np.ptp(coordinate), xRes - 1)
+
+                        # The same length is as long along each axis
+                        scene = fig.layout[ax['sceneN']]
+                        ratios = [np.ptp(axis.range)/scene.aspectratio[key] for key, axis in
+                                  [('x', scene.xaxis), ('y', scene.yaxis), ('z', scene.zaxis)]]
+                        np.testing.assert_allclose(ratios, ratios[0], rtol=0.02)
+
+        fig, ax = bs.plot_vector_field(components, xlim=[0, 15])
+        self.assertEqual(tuple(fig.layout[ax['sceneN']].xaxis.range), (0, 15))
+
     def test_2d_system_three_components_plotly_custom_limits(self):
         """Limits given by the user are kept."""
         bs = cf.BaseSystem(2, xRes=11, yRes=11, plot_lib='plotly')
