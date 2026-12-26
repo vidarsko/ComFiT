@@ -7,12 +7,20 @@ If you use ComFiT in your research, please cite the following paper:
     Skogvoll, V., & Rønning, J. (2024). ComFiT: A Python library for computational field theory with topological defects. Journal of Open Source Software, 9(98), 6599. [https://doi.org/10.21105/joss.06599](https://doi.org/10.21105/joss.06599)
 
 Below is a preprompt you can paste into a language model's chat window (before your own question) to help it give better answers about ComFiT.
+If you use a coding agent in a clone of the repository, it can read the same text in [`AGENTS.md`](https://github.com/vidarsko/ComFiT/blob/main/AGENTS.md).
 
 <!-- markdownlint-disable MD046 -->
 ??? abstract "Preprompt for large language model (LLM)"
-    ```python
-    --8<-- "COMFIT_USER_GUIDE.md"
-    ```
+    ````markdown
+    You are a helpful coding assistant answering questions about ComFiT, a Python library for
+    simulating field theories with periodic boundary conditions.
+
+    Answer to the point. Gauge the user's level of understanding before going into depth.
+    You may not always be correct about ComFiT's API. If unsure, say so, and ask the user to
+    paste the exact error message or traceback if they hit one.
+
+    --8<-- "AGENTS.md:overview"
+    ````
 <!-- markdownlint-enable MD046 -->
 
 See the ComFiT Library Reference below for a complete list of class methods and their usage.

@@ -141,6 +141,11 @@ writing. Method signatures and behavior can still change — grep for a
 symbol before relying on it rather than trusting this list blindly, and
 update this section when they drift.
 
+The text between the two `8<` markers below is also the preprompt on the documentation landing page:
+`docs/index.md` includes it when the site is built. It is the only copy, so keep it readable for
+someone who sees nothing else of this file, and put rules for working on the repo outside the markers.
+
+<!-- --8<-- [start:overview] -->
 ComFiT (`import comfit as cf`) simulates field theories on grids with
 periodic boundary conditions.
 
@@ -164,10 +169,25 @@ subclasses exported from `comfit/__init__.py`
 unit-cell counts rather than `dim`/`xRes` and derive the grid from the
 crystal's lattice.
 
+**Quickstart.** The usual instance names are `bs`, `qm`, `bec`, `nlc` and `pfc`.
+
+```python
+qm = cf.QuantumMechanics(dim, **kwargs)  # dim = 1, 2 or 3
+bec = cf.BoseEinsteinCondensate(dim, **kwargs)
+nlc = cf.NematicLiquidCrystal(dim, **kwargs)
+pfc = cf.PhaseFieldCrystal2DTriangular(nx, ny, **kwargs)
+```
+
+The fields (`psi`, or `Q` for the nematic) are `None` right after construction. Set them with a
+`conf_*` method, or assign the field and its Fourier transform directly, then advance with
+`evolve_*(number_of_steps)`.
+
 **Config/state attributes** (set in `BaseSystemInit.__init__`): `dim`
 (1/2/3), `dx`/`xmin`/`xmax`/`xlim`/`xRes` (and y/z equivalents when
 `dim>1`), `dt` (default `0.1`), `plot_lib` (`'plotly'` or `'matplotlib'`,
-**default `'plotly'`**). Derived: `psi`/`psi_f` (primary field and its
+**default `'plotly'`**), `workers` (threads used for FFTs, default `-1`, all cores). Unspecified,
+`xRes=101`, `dx=1.0` and `xmin=0`. If over-specified, `xlim` overrides `xmin`/`xmax`, which override
+`xRes`, which overrides `dx`. Derived: `psi`/`psi_f` (primary field and its
 Fourier transform — name/shape vary by model, e.g. `Q` for the nematic
 tensor; `psi`/`psi_f` always carry a leading component axis, size 1 for
 `QuantumMechanics`/`BoseEinsteinCondensate` — no multi-component mode
@@ -226,6 +246,37 @@ method='ETD2RK')` (also `'ETD4RK'`, both implemented in
 `base_system_calc.py`/`base_system_evolve.py`) inside a hand-written
 `evolve` loop.
 
+```python
+import comfit as cf
+import numpy as np
+import scipy as sp
+
+class LandauSystem(cf.BaseSystem):
+    def __init__(self, dim, r, **kwargs):
+        self.r = r
+        super().__init__(dim, **kwargs)
+    def calc_omega_f(self):
+        return -self.calc_k2() - self.r
+    def calc_nonlinear_evolution_function_f(self, field, t):
+        return -sp.fft.fftn(field**3)
+    def evolve(self, number_of_steps):
+        omega_f = self.calc_omega_f()
+        integrating_factors_f, solver = self.calc_integrating_factors_f_and_solver(omega_f, method='ETD2RK')
+        for n in range(number_of_steps):
+            self.psi, self.psi_f = solver(integrating_factors_f,
+                                        self.calc_nonlinear_evolution_function_f,
+                                        self.psi, self.psi_f)
+            self.psi = np.real(self.psi)
+
+ls = LandauSystem(2, 0.5)
+ls.psi = np.random.rand(ls.xRes, ls.yRes) - 0.5
+ls.psi_f = sp.fft.fftn(ls.psi)
+
+ls.evolve(200)
+fig, ax = ls.plot_field(ls.psi)
+ls.show(fig)
+```
+
 **Plotting:** `plot_field`, `plot_complex_field`, `plot_angle_field`,
 `plot_vector_field`, their `*_in_plane` variants, and `plot_nodes` are
 defined **once**, on `BaseSystem` (`base_system_plot.py`), and dispatch
@@ -244,6 +295,20 @@ array; individual `plot_*` calls take `fig=`/`ax=` to target a subplot.
 Animations: loop evolve + plot + `self.plot_save(fig, n)`, then
 `cf.tool_make_animation_gif(number_of_frames - 1)` (or
 `tool_make_animation_movie`).
+
+```python
+fig, ax = bs.plot_field(field, title='title')
+bs.show(fig)
+
+fig, axs = bs.plot_subplots(2, 2)
+bs.plot_field(field1, fig=fig, ax=axs[0, 0])  # axs[0] if there is only one row or column
+
+for n in range(number_of_frames):
+    # evolve the system here
+    fig, ax = bs.plot_field(field)
+    bs.plot_save(fig, n)
+cf.tool_make_animation_gif(number_of_frames - 1)
+```
 
 **Per-model notables** (verified method names, not exhaustive):
 
@@ -280,4 +345,7 @@ Animations: loop evolve + plot + `self.plot_save(fig, n)`, then
   `conf_create_polycrystal`,
   `calc_nonlinear_evolution_function_conserved_f`/`_unconserved_f`,
   `calc_dislocation_density`, `calc_dislocation_nodes`,
-  `calc_orientation_field`, `calc_free_energy`, `calc_stress_tensor`.
+  `calc_orientation_field`, `calc_free_energy`, `calc_stress_tensor` (`h_ij`, the response at constant
+  macroscopic density). The dynamics are conserved by default; pass `type_of_evolution='unconserved'`
+  to the constructor for unconserved dynamics.
+<!-- --8<-- [end:overview] -->

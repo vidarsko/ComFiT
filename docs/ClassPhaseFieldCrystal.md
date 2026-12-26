@@ -990,12 +990,14 @@ $$
 F_{el} = F_{el} = \frac{1}{2} \lambda (\varepsilon_{kk})^2 + \mu \varepsilon_{ij} \varepsilon_{ij} + \frac{1}{2} \gamma (\varepsilon_{11}^2 + \varepsilon_{22}^2 + \varepsilon_{33}^2).
 $$
 
-To find these, we apply a series of deformations to the unit cell and use `scipy.optimize.curve_fit` to fit the elastic energy to the applied strain.
+To find these, we apply three types of deformation to the unit cell (pure shear, volume-conserving compression and uniform compression), and solve for the constants from the change in free energy.
 This is done in the `calc_strained_amplitudes` and set to the `pfc` instance as `el_lambda`, `el_mu`, and `el_gamma` upon initialization.
 The values are also printed to the terminal at initialization.
 
 The expression for the elastic constants in terms of the proto amplitudes were derived by inserting the amplitude approximation into the expression for the stress tensor.
-It is interesting to see that elastic constants obtained by using the equilibrium values of amplitudes match the elastic constants obtained by straining the PFC to equilibrium and performing the fit.
+For most of the models, these expressions, evaluated with the equilibrium amplitudes, are close to the elastic constants found numerically at equilibrium.
+The exception is the fcc crystal.
+The expressions hold for $q_0=1$, while the fcc crystal has its equilibrium at a strain of about 3 %, and it is so soft that this strain alone changes the constants considerably: $\gamma$ goes from $0.0008$ to about $-0.013$ for the default parameters.
 
 ### Strains
 
@@ -1182,12 +1184,6 @@ mass conservation.
     \partial_t \psi = \nabla^2 \tilde \mu_c,
     $$
 
-The linear part $\mathcal L^2  + \texttt r$ of the chemical potential (not multiplied by psi) is calculated by
-
-```python
-pfc.calc_chemical_potential_linear_part_f()
-```
-
 The PFC chemical potential
 
 which gives
@@ -1202,11 +1198,13 @@ $$
 
 ### Unconserved dynamics
 
-!!! equation "The unconserved PFC evolution equation (`evolve_PFC_unconserved`)"
+!!! equation "The unconserved PFC evolution equation (`evolve_PFC`)"
 
     $$
     \partial_t \psi = - \tilde \mu_c
     $$  
+
+The dynamics are chosen when the PFC is initialized, with `type_of_evolution='unconserved'` (the default is `'conserved'`), and are then used by `evolve_PFC`.
 
 ### Evolution at mechanical equilibrium
 

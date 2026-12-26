@@ -297,7 +297,7 @@ $$
 $$
 
 This shows that finding the Fourier spectrum above the Nyquist frequency corresponds to finding the amplitude to negative wavenumbers.
-So, in the `calc_wavenum`  function, we set the first $N/2$ k-values to  $[ k_m ]_{m=1}^{N/2} = [0,..., N/2] \cdot \frac{2\pi}{N \Delta x}$ and  then the following wavenumbers to $[k_m]_{N/2}^{N} = [-N/2,...,-1]\cdot \frac{2\pi}{N \Delta x}$
+So, in the `calc_wavenums` function, we set the first $N/2$ k-values to  $[ k_m ]_{m=1}^{N/2} = [0,..., N/2] \cdot \frac{2\pi}{N \Delta x}$ and  then the following wavenumbers to $[k_m]_{N/2}^{N} = [-N/2,...,-1]\cdot \frac{2\pi}{N \Delta x}$
 
 ### Plotting a Fourier field
 

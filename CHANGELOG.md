@@ -279,6 +279,12 @@ too large/risky for this pass).
 
 ### Documentation
 
+- The LLM preprompt on the documentation landing page is now included from the library overview in
+  `AGENTS.md`, so there is one text to maintain. `COMFIT_USER_GUIDE.md`, which held a separate copy,
+  is removed, and its examples are moved to `AGENTS.md`.
+- Corrected references to functions that do not exist (`calc_wavenum`, `evolve_PFC_unconserved`,
+  `calc_chemical_potential_linear_part_f`) and the description of how the PFC elastic constants are
+  computed. The docs now say that the fcc constants differ from the analytical expressions.
 - The docstrings of the PFC stress functions and `docs/ClassPhaseFieldCrystal.md` now say that the
   stress is `h_ij`, the response at constant macroscopic density, and how it relates to the full
   stress of a mass-conserving deformation.
