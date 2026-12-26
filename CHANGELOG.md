@@ -359,6 +359,9 @@ too large/risky for this pass).
 
 ### Documentation
 
+- The nematic liquid crystal page explains the tensor notation, such as $Q^2$ and $\text{Tr}(Q^2)$, and uses it
+  throughout (#33). The formulas for the free energy, the $C$ term, the lower limit of `B` in 3D, the active
+  channel and the $Q$ tensor of an initial state are corrected, and so are the names of two functions.
 - The 2D active nematic tutorial is rewritten (#41): Every exercise now has a solution right after it, the
   animation included. The velocity of the defects is found from a single time step. Before, ten steps were
   used, which gave far too low velocities.

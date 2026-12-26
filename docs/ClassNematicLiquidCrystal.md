@@ -39,9 +39,9 @@ The NematicLiquidCrystal class takes the same keyword as the BaseSystem class in
 | --------- | ------------ | -------------- |
 | `alpha` | The activity parameter. Negative is extensile | $-1$ |
 | `K` | Frank elastic constant | $1$ |
-| `A` | Parameter in front of $\text{Tr}(Q^2)$ in the free-energy | $1$ |
-| `B` | Parameter in front of $\text{Tr}(Q^2)^2$ in the free-energy | $1$ |
-| `C` | Parameter in front of $\text{Tr}(Q^3)$ in the free-energy. 3D only | $0$ |
+| `A` | Strength of the $\text{Tr}(Q^2)$ and $\text{Tr}(Q^2)^2$ terms in the free energy | $1$ |
+| `B` | Relative strength of the $\text{Tr}(Q^2)$ term. Sets the equilibrium order, $S=\sqrt{B}$ in 2D | $1$ |
+| `C` | Parameter in front of $\text{Tr}(Q^3)$ in the free energy. 3D only | $0$ |
 | `gamma` | Rotational diffusion | $1$ |
 | `Gamma` | Friction | $0$ |
 | `eta` | Viscosity | $1$ |
@@ -57,6 +57,37 @@ Q_{ij} = S (n_i n_j - \frac{1}{d} \delta_{ij})
 $$
 
 in $d$ dimensions.
+It is symmetric and traceless.
+
+Products of tensors are matrix products, and repeated indices are summed over.
+On this page, we use
+
+$$
+\begin{aligned}
+(Q^2)_{ij} &= Q_{ik}Q_{kj}, \\
+\text{Tr}(Q^2) &= Q_{ij}Q_{ji}, \\
+\text{Tr}(Q^2)^2 &= \left[\text{Tr}(Q^2)\right]^2, \\
+\text{Tr}(Q^3) &= Q_{ij}Q_{jk}Q_{ki}.
+\end{aligned}
+$$
+
+So $Q^2$ is a tensor, while $\text{Tr}(Q^2)$ is a number at each point in space, which measures the amount of order.
+In terms of the stored components, it is
+
+$$
+\text{Tr}(Q^2) =
+\begin{cases}
+2(Q_{xx}^2 + Q_{xy}^2), & \text{dim} = 2 \\
+2(Q_{xx}^2 + Q_{xy}^2 + Q_{xz}^2 + Q_{yy}^2 + Q_{yz}^2 + Q_{xx}Q_{yy}), & \text{dim} = 3
+\end{cases}
+$$
+
+which is found by the function
+
+```python
+calc_trace_Q2(self,Q)
+```
+
 To take advantage of its
 symmetric nature we have saved $Q$ as a vector field, which in two and three
 dimensions takes the forms
@@ -83,7 +114,7 @@ field. In addition to this we also have the function
 get_component_from_antisymmetric_tensor(self,tensor,i,j)
 ```
 
-so that we can optimally store the antisymetric tensors as well. In two
+so that we can optimally store the antisymmetric tensors as well. In two
 dimensions these only have one independent component, which is stored as
 a length-1 array holding a single scalar field,
 while in three dimensions it is stored as
@@ -92,7 +123,7 @@ $$
 \mathbf \Omega = [\Omega_{xy}, \Omega_{xz}, \Omega_{yz}]
 $$
 
-In order to calculate the director field $\mathbf n$ and the amount of order $S$ in two dimensions we use that we can map the orderparameter to the complex field $\psi = Q_{xx} +  iQ_{xy} =Se^{2i\theta}/2$, where $\theta$  is the angle of the director field.
+In order to calculate the director field $\mathbf n$ and the amount of order $S$ in two dimensions we use that we can map the order parameter to the complex field $\psi = Q_{xx} +  iQ_{xy} =Se^{2i\theta}/2$, where $\theta$  is the angle of the director field.
 In three dimensions we use that $S$ is given by the largest eigenvalue as $S = 3\lambda/2$ with the director being the corresponding eigenvector [^Schimming2022Thesis].
 This is taken care of in the function
 
@@ -107,16 +138,16 @@ $$
 Q_{ij} = S (n_i n_j - \frac{1}{3} \delta_{ij}) + P (m_i m_j -l_i l_j)
 $$
 
-where $P$ is given by the difference between the smallest eigenvalues and $\mathbf m$ and $\mathbf l$ is the corresponding eigenvectors.
+where $P$ is half the difference between the two smallest eigenvalues and $\mathbf m$ and $\mathbf l$ are the corresponding eigenvectors.
 
 ## Model
 
 We model the active nematic using a set of coupled differential
-equations, namely the Edvard-Beris equation coupled to the Stokes
+equations, namely the Beris-Edwards equation coupled to the Stokes
 equation
 [^marchetti2013hydrodynamics] [^genkin2017topological] [^nejad2020memory] [^angheluta2021role]
 
-!!! equation "The Edward-Beris equation (`evolve_nematic`)"
+!!! equation "The Beris-Edwards equation (`evolve_nematic`)"
     $$
         \begin{aligned}
             \partial_t Q + \mathbf u\cdot \nabla Q +\Omega Q -Q \Omega &=\gamma^{-1}H,
@@ -146,35 +177,40 @@ calc_active_force_f(self,Q)
 
 The molecular field $H$ is given as
 
-$$H_{ij} =  -\frac{\delta \mathcal{F}}{\delta Q_{ij}} + \frac{\delta_{ij}}{d} \text{Tr}\left(\frac{\delta F}{\delta Q}\right)
+$$
+H_{ij} =  -\frac{\delta \mathcal{F}}{\delta Q_{ij}} + \frac{\delta_{ij}}{d} \text{Tr}\left(\frac{\delta \mathcal F}{\delta Q}\right)
 $$
 
-The last term is here to make it trace less.
+The last term is there to make it traceless.
 For the free energy we use
 
-$$\mathcal F = \int \left( K |\nabla Q|^2 - \frac{A}{2} \left[ B \text{Tr}(Q^2) -\text{Tr}(Q^2)^2   \right] -\frac{C}{3}\text{Tr}(Q^3) \right),
+$$
+\mathcal F = \int d\mathbf r \left( \frac{K}{2} |\nabla Q|^2 - \frac{A}{2} \left[ B \text{Tr}(Q^2) -\text{Tr}(Q^2)^2   \right] -\frac{C}{3}\text{Tr}(Q^3) \right),
 $$
 
 where it is assumed that there is a single Frank elastic constant $K$.
-Here $Q^2 = QQ$ denote a standard matrix multiplication, and similar for $Q^3$.
-We therefore have that $\text{Tr}(Q^2)^2 = Q_{kj}Q_{jk}$.
+Here $|\nabla Q|^2 = (\partial_k Q_{ij})(\partial_k Q_{ij})$, and the traces are defined [above](#note-on-the-tensor-parameters).
 The $\text{Tr}(Q^3)$ term only exists in three dimensions since it is zero for all symmetric traceless matrices in two dimensions.
 The molecular field is given as
 
 $$
- H_{ij} =  K \nabla^2 Q_{ij} + A(B - 2Q^2_{kk})Q_{ij} +
+ H_{ij} =  K \nabla^2 Q_{ij} + A\left[B - 2\text{Tr}(Q^2)\right]Q_{ij} +
  \begin{cases}
   0, & \text{dim} = 2 \\
- C Q^2_{ij} - \frac{C}{3}Q^2_{kk} \delta_{ij}, & \text{dim} = 3
+ C (Q^2)_{ij} - \frac{C}{3}\text{Tr}(Q^2) \delta_{ij}, & \text{dim} = 3
 \end{cases}
 $$
 
 For the passive stress we use
-$$\sigma_{ij} = Q_{ik}H_{kj}-H_{ik}Q_{kj} - K (\partial_i Q_{kl})(\partial_jQ_{kl}).$$
+
+$$
+\sigma^p_{ij} = Q_{ik}H_{kj}-H_{ik}Q_{kj} - K (\partial_i Q_{kl})(\partial_jQ_{kl}).
+$$
+
 Note that we use the convention that the dot product between a vector
 and a tensor contracts the last component when calculating the
-divergence of this. The first two terms is the asymmetric stress, while
-the second term is the Ericksen stress. Terms due to flow allingment and
+divergence of this. The first two terms are the antisymmetric stress, while
+the last term is the Ericksen stress, which is symmetric, but not traceless. Terms due to flow alignment and
 anisotropic viscosity are not included. The molecular field and the
 passive stress  are calculated by the functions
 
@@ -183,16 +219,15 @@ calc_molecular_field(self,Q)
 calc_passive_stress_f(self,Q)
 ```
 
-The linear and non-linear part of the evolution equation for $Q$,
-eq. is
+The linear and non-linear part of the evolution equation for $Q$ are
 given as
 
 $$
 \begin{aligned}
 \omega(\nabla) &= \frac{K}{\gamma} \nabla^2 +\frac{AB}{\gamma}, \\
-N(Q,t) &= - \mathbf u\cdot \nabla Q + Q \Omega -\Omega Q - \frac{2A}{\gamma}Q^2_{kk}Q +\begin{cases}
+N(Q,t) &= - \mathbf u\cdot \nabla Q + Q \Omega -\Omega Q - \frac{2A}{\gamma}\text{Tr}(Q^2)Q +\begin{cases}
   0, & \text{dim} = 2 \\
- C Q^2 - \frac{C}{3}Q^2_{kk} I, & \text{dim} = 3
+ \frac{C}{\gamma} \left[Q^2 - \frac{1}{3}\text{Tr}(Q^2) I\right], & \text{dim} = 3
 \end{cases}
 \end{aligned}
 $$
@@ -200,22 +235,26 @@ $$
 The evolution of this is handled by the function
 
 ```python
-nem.evolve_nematic(self,number_of_steps,method='ETD2RK')
+evolve_nematic(self,number_of_steps,method='ETD2RK')
 ```
 
 ## Dissipative dynamics
 
 Note that if we set the velocity field to zero the dynamics become
-$$\partial_t Q=  \frac{K}{\gamma} \nabla^2 Q_{ij} +\frac{A}{\gamma}(B - 2Q^2_{kk})Q_{ij}.$$
+
+$$
+\partial_t Q = \gamma^{-1} H.
+$$
+
 This is used to relax the initial system before starting the simulation.
 The linear and nonlinear part of this equation are
 
 $$
 \begin{aligned}
     \omega(\nabla) = \frac{K}{\gamma} \nabla^2 +\frac{AB}{\gamma},  \\
-    N(Q) = - \frac{2A}{\gamma}Q^2_{kk}Q +\begin{cases}
+    N(Q) = - \frac{2A}{\gamma}\text{Tr}(Q^2)Q +\begin{cases}
   0, & \text{dim} = 2 \\
- C Q^2 - \frac{C}{3}Q^2_{kk} I, & \text{dim} = 3
+ \frac{C}{\gamma} \left[Q^2 - \frac{1}{3}\text{Tr}(Q^2) I\right], & \text{dim} = 3
 \end{cases}.
 \end{aligned}
 $$
@@ -223,16 +262,22 @@ $$
 An evolver for this dissipative dynamics is included as
 
 ```python
-nem.evolve_nematic_no_flow(self,number_of_steps,method='ETD2RK')
+evolve_nematic_no_flow(self,number_of_steps,method='ETD2RK')
 ```
 
 ## The velocity field {#sec:nem_vel}
 
-For a given orderparameter $Q$ the velocity field is calculated in
-Fourier space using the Edward-Beris equation for $\mathbf u$ given above.
+For a given order parameter $Q$ the velocity field is calculated in
+Fourier space using the Beris-Edwards equation for $\mathbf u$ given above.
 We start by finding an expression for
 the pressure by taking the divergence of this equation and then using the incompressibility
-condition giving $$\nabla^2 P = \nabla \cdot \mathbf F,$$ where
+condition giving
+
+$$
+\nabla^2 P = \nabla \cdot \mathbf F,
+$$
+
+where
 $\mathbf F =  \nabla \cdot \sigma^a(Q) +\nabla \cdot \sigma^p(Q)$ is the
 active and passive forces. This is solved in Fourier space as
 
@@ -265,17 +310,17 @@ The arguments `F_af` and `F_pf` are the active and passive forces respectively.
 
 ## Minimum of the free energy
 
-When starting a simulation it is often interesting to start from a configuration that is the minimum of the free energy plus some perturbations or with a vortex dipole/filament.
+When starting a simulation it is often interesting to start from a configuration that is the minimum of the free energy plus some perturbations or with a disclination dipole/line.
 From the free energy we see that the minimum energy is given by a homogeneous nematic, and it is independent of the direction the nematogens are pointing.
 Assuming that the unitvector $\mathbf n$ is homogeneous we can rewrite the free energy in terms of the parameter $S$.
 
 ### In two dimensions
 
-the free energy is only given by powers of $\text{Tr}(Q^2)$ which in two dimensions is $S^2/2$ in terms of $S$.
+The free energy is only given by powers of $\text{Tr}(Q^2)$ which in two dimensions is $S^2/2$ in terms of $S$.
 The free-energy is therefore for a homogeneous two dimensional nematic given as
 
 $$
-\mathcal F =  \int \left( - \frac{A}{2} \left[ B \frac{S^2}{2} -\frac{S^4}{4}   \right] \right).
+\mathcal F =  \int d\mathbf r \left( - \frac{A}{2} \left[ B \frac{S^2}{2} -\frac{S^4}{4}   \right] \right).
 $$
 
 The minimum of this is given as $S =\sqrt{B}$ when $B >0$ and $S = 0$ if $B<0$.
@@ -283,13 +328,13 @@ The minimum of this is given as $S =\sqrt{B}$ when $B >0$ and $S = 0$ if $B<0$.
 ### In three dimensions
 
 In three dimensions we have that $\text{Tr}(Q^2) = 2 S^2/3$ and $\text{Tr}(Q^3)= 2 S^3/9$.
-Using this we find that there are a local minima at
+Using this we find that there is a local minimum at
 
 $$
 S = \frac{1}{8}\frac{C}{A} + \frac{1}{2} \sqrt{\frac{C^2}{16 A^2} + 3 B}
 $$
 
-when $B > -3 C^2/(16A^2)$.
+when $B > -C^2/(48A^2)$.
 
 ## Topological defects and active turbulence
 
@@ -306,7 +351,13 @@ $$
 $$
 
 Using the same arguments as for the BEC we find that the allowed winding
-numbers $$k = \int_C \nabla \theta \cdot d\mathbf{l} = 2\pi q$$ with
+numbers
+
+$$
+k = \int_C \nabla \theta \cdot d\mathbf{l} = 2\pi q
+$$
+
+with
 $q$ being a half-integer. The defects of lowest absolute charge is the
 $\pm 1/2$ defects, which are depicted below.
 
@@ -318,11 +369,14 @@ $\pm 1/2$ defects, which are depicted below.
 For tracing the defect nodes one can use the function
 
 ```python
-calc_disclination_nodes(self, dt_Q=None,polarization = None)
+calc_disclination_nodes(self, dt_Q=None, polarization=None, charge_tolerance=0.1)
 ```
 
-If `dt_Q` is given this finds the defects velocity and if `polarization` is given the polarization of the $+1/2$ defects are
+In two dimensions, the `charge` of each node is the sign of its winding number, so it is $1$ for a $+1/2$ defect and $-1$ for a $-1/2$ defect.
+If `dt_Q` is given this finds the velocity of the defects and if `polarization` is given the polarization of the $+1/2$ defects is
 found.
+Find `dt_Q` from the change of `nem.Q` over a single time step.
+If the defects move further than the size of their core in the time between, the velocity comes out too low.
 This polarization is given by
 
 $$
@@ -345,17 +399,17 @@ A homogeneous nematic with random noise can be implemented with the
 function
 
 ```python
-conf_initial_condition_disordered(self, noise_strength=0.01)  
+conf_initial_condition_ordered(self, noise_strength=0.01)
 ```
 
-This gives a state where the nematogens are aligned with the $x$-axis.
+This gives a state where the nematogens are aligned with the $x$-axis in two dimensions and the $z$-axis in three.
 The noise is in the angle $\theta$. If the activity is high enough this
 state will after a while start to spontaneously generate topological
-defects. In addition there is possible to insert defect dipoles using
+defects. In addition it is possible to insert defect dipoles using
 the function
 
 ```python
-conf_insert_vortex_dipole(self, dipole_vector=None, dipole_position=None) 
+conf_insert_disclination_dipole(self, dipole_vector=None, dipole_position=None)
 ```
 
 which works similarly as the one implemented for the BEC. This function
@@ -379,7 +433,7 @@ If no positions are given the defects are placed at the positions
 
 ## Spatially varying activity
 
-The activity $\alpha$ is can be spatially varying. This can be used to
+The activity $\alpha$ can be spatially varying. This can be used to
 make active channels as shown in the following figure.
 
 ![Nematic liquid crystal active channel](img/nematic_liquid_crystal_active_channel.png#only-light)
@@ -391,14 +445,19 @@ This simple channel with the activity $\alpha_0$ inside and $\alpha = 0$
 outside is included as the function
 
 ```python
-conf_active_channel(self,width,interface_width=7)
+conf_active_channel(self,width=None,interface_width=7)
 ```
 
 Which sets the activity to
-$$\alpha = \alpha_0 \left[1 -1/2 \left(\tanh([x-w/2]/d) -\tanh([x+w/2]/d) \right)\right].$$
-$w$ is here the width of the channel, $\alpha_0$ is the activity in the
+
+$$
+\alpha = \alpha_0 \left[1 - \frac{1}{2} \left(2 + \tanh\left(\frac{x-w/2}{d}\right) -\tanh\left(\frac{x+w/2}{d}\right) \right)\right],
+$$
+
+where $x$ is measured from the middle of the system.
+$w$ is here the width of the channel (a third of the system if it is not given), $\alpha_0$ is the activity in the
 channel and $d$ is the width of the interface between the channel and
-the bulk. More complicated structures can be created if one wish.
+the bulk. More complicated structures can be created if one wishes, by setting `nem.alpha` to a field.
 
 ## Three dimensions
 
@@ -408,7 +467,7 @@ $$
 Q_{ij} = S (n_i n_j - \frac{1}{3} \delta_{ij} ) + P (m_i m_j - l_i l_j),
 $$
 
-where $(\mathbf n, \mathbf m, \mathbf l )$ is an orthornmal triad.
+where $(\mathbf n, \mathbf m, \mathbf l )$ is an orthonormal triad.
 It is five parameters: $S$, the two defining angles of $\mathbf n$, $P$ and the angle of $\mathbf m$ in the plane orthogonal to $\mathbf n$.
 $S$ can always be determined from the highest eigenvalue $\lambda_{\textrm{max}}$ of $Q$ by [^Schimming2022Thesis]
 
@@ -418,7 +477,7 @@ $$
 
 ## Topological defects
 
-Topological defects in nematic liquid crystals are called disclinations and are characterized the orientation of the rod-like particles having rotated after following a path around the dislocation.
+Topological defects in nematic liquid crystals are called disclinations and are characterized by the orientation of the rod-like particles having rotated after following a path around the disclination.
 From [^schimming2023kinematics],
 
 $$
@@ -455,7 +514,7 @@ $$
 \end{pmatrix},
 $$
 
-where $\psi_1,\psi_2$ are the components of an $\mathcal D^2$ order parameter.
+where $\psi_1,\psi_2$ are the components of an $\mathcal D^2$ order parameter. Note that this $\psi$ is twice the one used in the previous sections, so that its magnitude is $S$.
 We get only one component of $D_{\gamma i}$, which is $D_{33}$ which is
 
 $$
@@ -545,7 +604,7 @@ How do we insert topological defects of a given character?
 We can generate an initial state of $Q_{ij}$ by writing
 
 $$
-Q_{ij} = S_0 \left (\frac{1}{2} n_i n_j - \frac{1}{d} \delta_{ij} \right ),
+Q_{ij} = S_0 \left ( n_i n_j - \frac{1}{d} \delta_{ij} \right ),
 $$
 
 and then simply impose an orientation field corresponding to an angle field on the $\mathbf n$ fields.
