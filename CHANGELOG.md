@@ -211,6 +211,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `plot_nodes` with matplotlib and without `ax` cleared the current figure, or the one given by `fig`. Now it
+  makes a new figure, or adds new axes to the given one, like the other plotting functions.
 - With matplotlib, giving `ax` without `fig` made an extra, empty figure and returned it. Now the figure that
   the axes belong to is used and returned.
 - `conf_create_polycrystal('circular')` crashed in 3D. It now creates a cylinder along the z-axis, as the

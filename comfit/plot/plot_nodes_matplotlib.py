@@ -44,7 +44,7 @@ def plot_nodes_matplotlib(
         fig = kwargs['fig']
     else:
         # Use the figure that the axes belong to
-        fig = plt.gcf() if ax is None else ax.figure
+        fig = plt.figure() if ax is None else ax.figure
 
     # Check if there are nodes to be plotted, if not return the axes
     if not nodes:
@@ -55,7 +55,6 @@ def plot_nodes_matplotlib(
     if self.dim == 2:
 
         if ax == None:
-            fig.clf()
             ax = fig.add_subplot(111)
 
         x_coords = np.array(node_arrays['x_coordinates'])
@@ -89,7 +88,6 @@ def plot_nodes_matplotlib(
         # Plotting options
 
         if ax == None:
-            fig.clf()
             ax= tool_matplotlib_define_3d_plot_ax(fig, ax)
 
         quiver_scale = 2 # The scale of the quiver arrows

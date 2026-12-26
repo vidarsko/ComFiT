@@ -74,6 +74,36 @@ class TestMatplotlibAxWithoutFig(unittest.TestCase):
         self.assertIs(ax.figure, fig)
         self.assertEqual(len(plt.get_fignums()), 2)
 
+    def test_plot_nodes_keeps_existing_plots(self):
+        """Without ax, plot_nodes must not remove what is already plotted"""
+        bec2 = cf.BoseEinsteinCondensate(2, xRes=31, yRes=31, plot_lib='matplotlib')
+        bec2.conf_insert_vortex_dipole()
+        bec3 = cf.BoseEinsteinCondensate(3, xRes=21, yRes=21, zRes=21, plot_lib='matplotlib')
+        bec3.conf_insert_vortex_ring()
+        for bec in [bec2, bec3]:
+            bec.evolve_relax(10)  # Makes the vortex cores
+            nodes = bec.calc_vortex_nodes()
+            self.assertGreater(len(nodes), 0)
+
+            with self.subTest(dim=bec.dim, given='nothing'):
+                field_fig, field_ax = bec.plot_field(abs(bec.psi))
+                fig, ax = bec.plot_nodes(nodes)
+                self.assertIsNot(fig, field_fig)
+                self.assertIs(ax.figure, fig)
+                self.assertIn(field_ax, field_fig.get_axes())
+
+            with self.subTest(dim=bec.dim, given='fig'):
+                field_fig, field_ax = bec.plot_field(abs(bec.psi))
+                fig, ax = bec.plot_nodes(nodes, fig=field_fig)
+                self.assertIs(fig, field_fig)
+                self.assertIsNot(ax, field_ax)
+                self.assertIn(field_ax, field_fig.get_axes())
+
+            with self.subTest(dim=bec.dim, given='ax'):
+                field_fig, field_ax = bec.plot_field(abs(bec.psi))
+                fig, ax = bec.plot_nodes(nodes, ax=field_ax)
+                self.assertIs(ax, field_ax)
+
 
 if __name__ == '__main__':
     unittest.main()
