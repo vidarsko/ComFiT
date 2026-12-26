@@ -191,6 +191,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- With matplotlib, plotting in 3D axes that already had a plot removed the first plot. The plots are now drawn
+  on top of each other, as in 2D and with plotly. Use `ax.clear()` to start again in the same axes.
 - `plot_vector_field` with matplotlib drew far too long arrows for vector fields with three components in 2D
   systems. The arrows now have the right direction and proportions, and `zlim` can be set.
 - `plot_vector_field` with matplotlib drew too long arrows with too wide heads for vector fields with three

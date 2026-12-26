@@ -123,6 +123,37 @@ class TestSwitchingBetweenPlotLib(unittest.TestCase):
         self.assertIsInstance(fig, go.Figure)
 
 
-    
+    def test_several_plots_in_the_same_3d_axes_matplotlib(self):
+        """A new plot in the same 3D axes does not remove the first one."""
+        bs = self.system3D
+        bs.plot_lib = 'matplotlib'
+        field = np.exp(-(bs.x**2 + bs.y**2 + bs.z**2)/20)
+        psi = field*np.exp(1j*bs.x)
+        vector_field = np.array([field, field, field])
+        plots = {
+            'plot_field': lambda **kwargs: bs.plot_field(field, **kwargs),
+            'plot_field_in_plane': lambda **kwargs: bs.plot_field_in_plane(field, **kwargs),
+            'plot_complex_field': lambda **kwargs: bs.plot_complex_field(psi, **kwargs),
+            'plot_complex_field_in_plane': lambda **kwargs: bs.plot_complex_field_in_plane(psi, **kwargs),
+            'plot_angle_field': lambda **kwargs: bs.plot_angle_field(np.angle(psi), **kwargs),
+            'plot_vector_field': lambda **kwargs: bs.plot_vector_field(vector_field, spacing=3, **kwargs),
+            'plot_vector_field_in_plane': lambda **kwargs: bs.plot_vector_field_in_plane(vector_field, spacing=3, **kwargs),
+        }
+        fig, ax = plots['plot_field']()
+        for name, plot in plots.items():
+            with self.subTest(plot=name):
+                before = list(ax.collections)
+                _, new_ax = plot(fig=fig, ax=ax)
+                self.assertIs(new_ax, ax)
+                self.assertIn(ax, fig.axes)
+                self.assertEqual(list(ax.collections)[:len(before)], before)
+                self.assertGreater(len(ax.collections), len(before))
+
+        # 2D axes are still replaced by 3D axes
+        fig, axs = bs.plot_subplots(1, 2)
+        _, new_ax = bs.plot_field(field, fig=fig, ax=axs[1])
+        self.assertEqual(new_ax.name, '3d')
+        self.assertNotIn(axs[1], fig.axes)
+
 if __name__ == '__main__':
     unittest.main()

@@ -24,7 +24,7 @@ def tool_matplotlib_define_3d_plot_ax(
         Axes object.
     """
 
-    if ax is not None and ax is not isinstance(ax, Axes3D):
+    if ax is not None and not isinstance(ax, Axes3D):
         # Get row and column
         subplotspec = ax.get_subplotspec()
         gridspec = subplotspec.get_gridspec()
