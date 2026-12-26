@@ -90,9 +90,9 @@ def plot_nodes_matplotlib(
 
         quiver_scale = 2 # The scale of the quiver arrows
 
-        x_coords = node_arrays['x_coordinates']
-        y_coords = node_arrays['y_coordinates']
-        z_coords = node_arrays['z_coordinates']
+        x_coords = np.array(node_arrays['x_coordinates'])/self.a0
+        y_coords = np.array(node_arrays['y_coordinates'])/self.a0
+        z_coords = np.array(node_arrays['z_coordinates'])/self.a0
 
         if node_arrays['tangent_vector_given']:
             tx = np.array(node_arrays['tangent_vector_x_coordinates'])

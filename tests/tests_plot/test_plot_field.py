@@ -122,5 +122,26 @@ class TestPlotField(unittest.TestCase):
       with self.assertRaisesRegex(TypeError, 'opacity'):
         bs.plot_nodes([], alpha=0.2)
 
+  def test_plot_nodes_position(self):
+    # The axes are in units of a0, so the positions of the nodes must be as well
+    position = np.array([3.0, 6.0, 9.0])
+    for dim in [2, 3]:
+      for plot_lib in ['plotly', 'matplotlib']:
+        with self.subTest(dim=dim, plot_lib=plot_lib):
+          bs = cf.BaseSystem(dim, plot_lib=plot_lib, xRes=21, yRes=21, zRes=21 if dim == 3 else 1)
+          bs.a0 = 3.0
+          node = {'position': position[:dim]}
+          if dim == 3:
+            node['tangent_vector'] = np.array([0, 0, 1])
+          fig, ax = bs.plot_nodes([node])
+
+          if plot_lib == 'plotly':
+            plotted = [getattr(fig.data[0], axis)[0] for axis in 'xyz'[:dim]]
+          elif dim == 3:
+            plotted = [coordinates[0] for coordinates in ax.collections[-1]._offsets3d]
+          else:
+            plotted = ax.collections[-1].get_offsets()[0]
+          np.testing.assert_allclose(plotted, position[:dim]/bs.a0)
+
 if __name__ == '__main__':
   unittest.main()

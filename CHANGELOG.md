@@ -200,6 +200,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `plot_nodes` in 3D with matplotlib did not divide the positions by `a0`, as the axes do, so that the nodes
+  of a `PhaseFieldCrystal` were drawn outside the plot.
 - `PhaseFieldCrystal.calc_amplitudes_with_dislocation` always crashed, and
   `calc_amplitudes_with_dislocation_ring` crashed when `eta` or a numpy array as `position` was given, so
   that several rings could not be inserted. These two and `calc_amplitudes_with_dislocation_dipole` now
