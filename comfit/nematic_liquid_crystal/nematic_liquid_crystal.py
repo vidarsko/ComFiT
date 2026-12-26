@@ -984,11 +984,36 @@ class NematicLiquidCrystal(BaseSystem):
     def plot_field_velocity_and_director(
             self,
             field: np.ndarray,
-            velocity: np.ndarray,
+            velocity: Union[List[np.ndarray], np.ndarray],
             director: Union[List[np.ndarray], np.ndarray],
             **kwargs: Any
-            ) -> Union[go.Figure, Tuple[plt.Figure, plt.Axes]]:
-        if self.plot_lib == 'plotly':
+            ) -> Tuple[Union[go.Figure, plt.Figure], Any]:
+        """Plot a field together with a velocity field and a director field in 2 dimensions.
+
+        The velocity is shown as streamlines and the director as line segments.
+
+        Parameters
+        ----------
+        field : np.ndarray
+            The field to be plotted.
+        velocity : list or np.ndarray
+            The velocity to be plotted, for instance self.u.
+        director : list or np.ndarray
+            The director to be plotted, as given by calc_order_and_director.
+        kwargs : Any
+            Keyword arguments for the plot, the same as for plot_field.
+            See https://comfitlib.com/Plotting/ for a full list of keyword arguments.
+            In addition, spacing is the number of grid points between the line segments.
+
+        Returns
+        -------
+        Tuple[Union[go.Figure, plt.Figure], Any]
+            Tuple containing the figure (plotly or matplotlib) and the axes
+            dictionary (plotly or matplotlib).
+        """
+        plot_lib = kwargs.get('plot_lib', self.plot_lib)
+
+        if plot_lib == 'plotly':
             return plot_field_velocity_and_director_plotly(self, field, velocity, director, **kwargs)
-        elif self.plot_lib == 'matplotlib':
+        elif plot_lib == 'matplotlib':
             return plot_field_velocity_and_director_matplotlib(self, field, velocity, director, **kwargs)

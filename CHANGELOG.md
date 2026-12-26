@@ -207,6 +207,10 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `NematicLiquidCrystal.plot_field_velocity_and_director` crashed with plotly, and with `plot_lib` given only
+  in the call. With plotly it now returns `(fig, ax)` like the other plots, and works in subplots. With
+  matplotlib it no longer clears the current figure, and the streamlines and the director are scaled with
+  `a0` like the field. The keyword `spacing` sets the distance between the line segments in both libraries.
 - `QuantumMechanics.calc_hydrogen_state` and `conf_hydrogen_state` crashed with SciPy 1.17 and newer, where
   `sph_harm` is removed. They now use `sph_harm_y` where it exists.
 - `BoseEinsteinCondensate.conf_external_potential` with `additive=True` ended in infinite recursion when

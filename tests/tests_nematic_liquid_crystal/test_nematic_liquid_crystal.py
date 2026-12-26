@@ -7,6 +7,7 @@ import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
 import comfit as cf
 import numpy as np
+import plotly.graph_objects as go
 import matplotlib.pyplot as plt
 
 class TestNematicLiquidCrystal(unittest.TestCase):
@@ -115,6 +116,72 @@ class TestNematicLiquidCrystal(unittest.TestCase):
         for colormap in ['viridis', 'bluewhitered', 'sunburst']:
             with self.subTest(colormap=colormap):
                 nem.plot_field_velocity_and_director(S, np.full((2, 16, 16), 0.1), director, colormap=colormap)
+
+    def test_plot_field_velocity_and_director(self):
+        """The plot must work with both libraries, also when the library is only given in the call"""
+        for default in ['plotly', 'matplotlib']:
+            for given in [None, 'plotly', 'matplotlib']:
+                with self.subTest(default=default, given=given):
+                    # The grid is not square, and the axes are scaled with a0
+                    nem = cf.NematicLiquidCrystal(2, xRes=16, yRes=12, plot_lib=default)
+                    nem.a0 = 2
+                    nem.conf_initial_condition_ordered(noise_strength=0.01)
+                    S, director = nem.calc_order_and_director()
+                    velocity = np.array([1 + 0*nem.x*nem.y, 0.1*nem.x + 0*nem.y])
+
+                    kwargs = {} if given is None else {'plot_lib': given}
+                    fig, ax = nem.plot_field_velocity_and_director(S, velocity, director, **kwargs)
+
+                    if (given or default) == 'plotly':
+                        self.assertIsInstance(fig, go.Figure)
+                        self.assertEqual([trace.type for trace in fig.data if trace.type == 'heatmap'], ['heatmap'])
+                    else:
+                        self.assertIsInstance(fig, plt.Figure)
+                        self.assertLessEqual(ax.get_xlim()[1], 8)
+                        self.assertLessEqual(ax.collections[-1].get_offsets()[:, 0].max(), 7.5)
+                        plt.close(fig)
+
+    def test_plot_field_velocity_and_director_segments_plotly(self):
+        """The line segments must lie along the director, centered at the grid points"""
+        nem = cf.NematicLiquidCrystal(2, xRes=16, yRes=12, plot_lib='plotly')
+        angle = 0.1*nem.x + 0.05*nem.y
+        director = [np.cos(angle), np.sin(angle)]
+        fig, ax = nem.plot_field_velocity_and_director(angle, np.zeros((2, 16, 12)), director, spacing=3)
+
+        segments = fig.data[-1]
+        x, y = np.reshape(segments.x, (-1, 3)), np.reshape(segments.y, (-1, 3))
+        np.testing.assert_allclose((x[:, 0] + x[:, 1])/2, np.repeat(np.arange(0, 16, 3), 4), atol=1e-12)
+        np.testing.assert_allclose((y[:, 0] + y[:, 1])/2, np.tile(np.arange(0, 12, 3), 6), atol=1e-12)
+        np.testing.assert_allclose(np.arctan2(y[:, 1] - y[:, 0], x[:, 1] - x[:, 0]), angle[::3, ::3].flatten())
+
+    def test_plot_field_velocity_and_director_in_subplots(self):
+        for plot_lib in ['plotly', 'matplotlib']:
+            with self.subTest(plot_lib=plot_lib):
+                nem = cf.NematicLiquidCrystal(2, xRes=16, yRes=16, plot_lib=plot_lib)
+                nem.conf_initial_condition_ordered(noise_strength=0.01)
+                S, director = nem.calc_order_and_director()
+                fig, axs = nem.plot_subplots(1, 2)
+                for ax in axs:
+                    returned_fig, _ = nem.plot_field_velocity_and_director(S, np.full((2, 16, 16), 0.1), director,
+                                                                           fig=fig, ax=ax)
+                    self.assertIs(returned_fig, fig)
+                if plot_lib == 'plotly':
+                    # All traces, the streamlines and the director included, are divided between the subplots
+                    axes = [trace.xaxis for trace in fig.data if trace.showlegend is False and trace.mode == 'lines']
+                    self.assertEqual(len(axes), 4)
+                    self.assertEqual(axes[0], axes[1])
+                    self.assertEqual(axes[2], axes[3])
+                    self.assertNotEqual(axes[0], axes[2])
+                else:
+                    self.assertTrue(all(len(ax.collections) > 1 for ax in axs))
+                    plt.close(fig)
+
+    def test_plot_field_velocity_and_director_3D(self):
+        nem = cf.NematicLiquidCrystal(3, xRes=8, yRes=8, zRes=8)
+        field = np.zeros(nem.dims)
+        for plot_lib in ['plotly', 'matplotlib']:
+            with self.assertRaises(Exception):
+                nem.plot_field_velocity_and_director(field, [field]*3, [field]*3, plot_lib=plot_lib)
 
 
 if __name__ == '__main__':
