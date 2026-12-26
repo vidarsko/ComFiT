@@ -190,8 +190,8 @@ class TestPhaseFieldCrystal(unittest.TestCase):
                         self.assertAlmostEqual(np.max(getattr(pfc, axis)), axis_max - getattr(pfc, 'd' + axis))
 
     def test_phase_field_crystal_distortion_updates_midpoints_and_limits(self):
-        """The midpoints, rmin/rmax and size_min/size_max follow the grid when
-        the crystal is strained."""
+        """The midpoints, rmin/rmax, size_min/size_max and dV follow the grid
+        when the crystal is strained."""
         systems = [
             cf.PhaseFieldCrystal1DPeriodic(3),
             cf.PhaseFieldCrystal2DTriangular(3, 2),
@@ -214,6 +214,7 @@ class TestPhaseFieldCrystal(unittest.TestCase):
                     sizes = [getattr(pfc, 'size_' + axis) for axis in axes]
                     self.assertAlmostEqual(pfc.size_min, min(sizes))
                     self.assertAlmostEqual(pfc.size_max, max(sizes))
+                    self.assertAlmostEqual(pfc.dV*pfc.Res, pfc.volume)
 
     def test_phase_field_crystal_2d_triangular_dislocation_nodes_strained(self):
         """Dislocations inserted in a strained crystal are found where they were

@@ -178,6 +178,9 @@ too large/risky for this pass).
   at 10 % strain in a 30 by 18 triangular crystal). Default positions, which use `rmid`, were off too.
   The constructor's own equilibrium strain gave a smaller error in 2D and 3D, up to 0.8 grid spacings
   for fcc. `calc_dislocation_nodes` still raises an exception for shear-distorted crystals. (#45)
+- `PhaseFieldCrystal.conf_apply_distortion` did not update `dV` in 1D, so `calc_integrate_field` and
+  `calc_free_energy` were off by a factor `1/(1+distortion)` in a strained 1D crystal.
+  `conf_strain_to_equilibrium`, which compares free energy per volume, now finds the equilibrium in 1D.
 
 ### Fixed
 

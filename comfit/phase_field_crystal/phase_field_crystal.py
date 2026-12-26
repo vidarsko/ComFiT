@@ -182,6 +182,7 @@ class PhaseFieldCrystal(BaseSystem):
             self.xmin = self.xmin*(1+distortion)
             self.size_x = self.size_x*(1+distortion)
             self.dx = self.dx*(1+distortion)
+            self.dV = self.dV*(1+distortion)
             self.volume = self.volume*(1+distortion)
 
         elif self.dim == 2:
