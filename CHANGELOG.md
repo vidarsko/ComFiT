@@ -207,6 +207,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `BoseEinsteinCondensate.conf_external_potential` with `additive=True` ended in infinite recursion when
+  the potential was used. The new potential is now added to the existing one.
 - `plot_nodes` in 3D with plotly showed neither the nodes nor their vectors, since the arrows had size
   zero, and did not include the Burgers vectors at all. The nodes are now shown as black points, with
   arrows for the tangent vectors (blue), velocities (green), Burgers vectors (red) and rotation vectors

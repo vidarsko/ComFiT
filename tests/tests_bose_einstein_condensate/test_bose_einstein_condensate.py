@@ -153,6 +153,30 @@ class TestBoseEinsteinCondensate(unittest.TestCase):
         bec.conf_initial_condition_disordered()
         self.assertEqual(bec.calc_vortex_density_singular().shape, (3, 15, 15, 15))
 
+    def test_conf_external_potential_additive(self):
+        bec = cf.BoseEinsteinCondensate(1, xRes=31)
+        trap = 0.01 * (bec.x - bec.xmid)**2
+
+        bec.conf_external_potential(0.1, additive=True)  # Added to the default potential, zero
+        self.assertAlmostEqual(bec.V_ext(0), 0.1)
+
+        bec.conf_external_potential(trap, additive=True)
+        bec.conf_external_potential(lambda t: 0.2 * t, additive=True)
+        np.testing.assert_allclose(bec.V_ext(0), 0.1 + trap)
+        np.testing.assert_allclose(bec.V_ext(3), 0.1 + trap + 0.6)
+
+        # The sum gives the same evolution as the same potential given at once
+        reference = cf.BoseEinsteinCondensate(1, xRes=31)
+        reference.conf_external_potential(lambda t: 0.1 + trap + 0.2 * t)
+        for system in (bec, reference):
+            system.conf_initial_condition_thomas_fermi()
+            system.evolve_dGPE(5)
+        np.testing.assert_allclose(bec.psi, reference.psi)
+
+        # Without additive, the potential is replaced
+        bec.conf_external_potential(0.3)
+        self.assertAlmostEqual(bec.V_ext(0), 0.3)
+
 
 if __name__ == '__main__':
     unittest.main()

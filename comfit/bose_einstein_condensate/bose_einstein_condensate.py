@@ -115,7 +115,8 @@ class BoseEinsteinCondensate(BaseSystem):
             V_ext = lambda t: original_V_ext
         
         if additive:
-            self.V_ext = lambda t: self.V_ext(t) + V_ext(t)
+            existing_V_ext = self.V_ext  # self.V_ext is replaced below
+            self.V_ext = lambda t: existing_V_ext(t) + V_ext(t)
         else:
             self.V_ext = V_ext
 
