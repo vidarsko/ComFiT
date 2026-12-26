@@ -41,6 +41,41 @@ class TestPlotVectorField(unittest.TestCase):
                                 lengths = arrows.marker.size if dim == 2 and n < 3 else arrows.u + arrows.v + arrows.w
                                 self.assertTrue(np.all(np.isfinite(lengths)))
 
+    def test_1d_system_plotly_arrows(self):
+        """In 1D, the axes have the same extent, so that the arrows have the right
+        direction and color, also in subplots (issue #50)."""
+        bs = cf.BaseSystem(1, xRes=101, plot_lib='plotly')
+        components = [np.sin(bs.x/10), np.cos(bs.x/10), 0.5*np.cos(bs.x/5)]
+
+        fig, axs = bs.plot_subplots(2, 2)
+        for amplitude, axs_row in zip([1, 20], axs):
+            for n, ax in zip([2, 3], axs_row):
+                with self.subTest(amplitude=amplitude, n=n):
+                    field = amplitude*np.array(components[:n])
+                    number_of_traces = len(fig.data)
+                    fig, ax = bs.plot_vector_field(field, fig=fig, ax=ax, spacing=5)
+                    arrows, extent = fig.data[number_of_traces:number_of_traces + 2]
+
+                    # The components are drawn unscaled
+                    drawn = np.array([arrows.u, arrows.v, arrows.w][3-n:])
+                    np.testing.assert_allclose(drawn, field[:, ::5])
+                    np.testing.assert_allclose(arrows.customdata[:, 3], np.linalg.norm(drawn, axis=0))
+                    self.assertEqual(arrows.cmin, 0)
+                    self.assertAlmostEqual(arrows.cmax, np.max(np.linalg.norm(drawn, axis=0)))
+
+                    # The data and the axes have the same extent in all directions
+                    scene = fig.layout[ax['sceneN']]
+                    self.assertEqual(extent.scene, arrows.scene)
+                    for coordinate, axis in zip([extent.x, extent.y, extent.z], [scene.xaxis, scene.yaxis, scene.zaxis]):
+                        self.assertAlmostEqual(np.ptp(coordinate), 100)
+                        self.assertAlmostEqual(np.ptp(axis.range), 100)
+
+    def test_1d_system_plotly_custom_limits(self):
+        """Limits given by the user are kept."""
+        bs = cf.BaseSystem(1, xRes=11, plot_lib='plotly')
+        fig, ax = bs.plot_vector_field(np.array([bs.x, bs.x]), ylim=[-2, 3])
+        self.assertEqual(tuple(fig.layout[ax['sceneN']].yaxis.range), (-2, 3))
+
     def test_all_matplotlib(self):
         plot_lib = 'matplotlib'
 

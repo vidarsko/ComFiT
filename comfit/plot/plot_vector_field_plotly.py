@@ -110,128 +110,79 @@ def plot_vector_field_plotly(
 
         
     ###############################################################
-    ########### DIMENSION: 1 - VECTOR-DIMENSION: 2 ################
+    ######### DIMENSION: 1 - VECTOR-DIMENSION: 2 AND 3 ############
     ###############################################################
 
-    elif self.dim == 1 and vector_field.shape == (2,self.xRes):
+    elif self.dim == 1 and vector_field.shape in [(2,self.xRes), (3,self.xRes)]:
 
         ax = tool_plotly_define_3d_plot_ax(fig, ax)
-            
+
         X, Y, Z = np.meshgrid(x, np.array([0]), np.array([0]), indexing='ij')
 
         U = np.zeros(X.shape)
         V = np.zeros(X.shape)
         W = np.zeros(X.shape)
 
-        V[:,0,0] = vector_field[0]
-        W[:,0,0] = vector_field[1]
-
-        ax['vmin'] = kwargs.get('vmin', 0)
-        ax['vmax'] = kwargs.get('vmax', np.nanmax(np.sqrt(vector_field[0]**2 + vector_field[1]**2), initial=0))
+        # A vector field with two components is plotted in the yz-plane
+        if vector_field.shape[0] == 2:
+            V[:,0,0] = vector_field[0]
+            W[:,0,0] = vector_field[1]
+        else:
+            U[:,0,0] = vector_field[0]
+            V[:,0,0] = vector_field[1]
+            W[:,0,0] = vector_field[2]
 
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
         X,Y,Z,U,V,W = _remove_nan_arrows(X,Y,Z,U,V,W)
 
+        ax['vmin'] = kwargs.get('vmin', 0)
+        ax['vmax'] = kwargs.get('vmax', np.max(np.sqrt(U**2 + V**2 + W**2), initial=0))
+
+        # All the arrows are at y=z=0. Giving the y- and z-axis the same extent as the x-axis
+        # makes the arrows point in the right direction, and their values there have no meaning.
+        half_width = (x[-1] - x[0])/2
+        for axis in ['y', 'z']:
+            if not {axis+'lim', axis+'min', axis+'max'} & kwargs.keys():
+                kwargs[axis+'lim'] = [-half_width, half_width]
+                kwargs[axis+'ticks'] = kwargs.get(axis+'ticks', [])
+
         if not kwargs['field_is_nan']:
-            fig.add_trace(go.Cone(x=X.flatten(), 
-                                    y=Y.flatten(), 
-                                    z=Z.flatten(), 
-                                    u=U.flatten(), 
-                                    v=V.flatten(), 
-                                    w=W.flatten(), 
-                                    colorscale=kwargs['colormap_object'], 
-                                    sizemode='scaled', 
-                                    sizeref=1, 
+            # Scale factors
+            vx_scale = kwargs.get('vx_scale', 1)
+            vy_scale = kwargs.get('vy_scale', 1)
+            vz_scale = kwargs.get('vz_scale', 1)
+
+            fig.add_trace(go.Cone(x=X.flatten(),
+                                    y=Y.flatten(),
+                                    z=Z.flatten(),
+                                    u=vx_scale*U.flatten(),
+                                    v=vy_scale*V.flatten(),
+                                    w=vz_scale*W.flatten(),
+                                    colorscale=kwargs['colormap_object'],
+                                    cmin=ax['vmin'],
+                                    cmax=ax['vmax'],
+                                    sizemode='scaled',
+                                    sizeref=2,
                                     showscale=False,
-                                    scene = ax['sceneN'],
-                                    hovertemplate='x: %{x:.1f} a₀ <br>' +
-                                                'ux: %{u:.1f} <br>' +
-                                                'uy: %{v:.1f} <br>' +
-                                                'uz: %{w:.1f} <br>' +
-                                                '|u|: %{customdata:.1f}<extra></extra>',
-                                                customdata=np.sqrt(U**2 + V**2 + W**2).flatten()))
+                                    scene=ax['sceneN'],
+                                    hovertemplate='<b>x:</b> %{x:.1f} a₀ <br>' +
+                                                '<b>ux:</b> %{customdata[0]:.2f} <br>' +
+                                                '<b>uy:</b> %{customdata[1]:.2f} <br>' +
+                                                '<b>uz:</b> %{customdata[2]:.2f} <br>' +
+                                                '<b>|u|:</b> %{customdata[3]:.2f}<extra></extra>',
+                                    customdata=np.stack((U.flatten(), V.flatten(), W.flatten(),
+                                                        np.sqrt(U**2 + V**2 + W**2).flatten()), axis=-1)))
 
-
-
-        # kwargs['ylim'] = [np.min(vector_field[0]), np.max(vector_field[0])]
-        # delta_y = kwargs['ylim'][1] - kwargs['ylim'][0]
-
-        # kwargs['zlim'] = [np.min(vector_field[1]), np.max(vector_field[1])]
-        # delta_z = kwargs['zlim'][1] - kwargs['zlim'][0]
-
-        # if delta_y < 0.15*delta_z:
-        #     kwargs['ylim'] = [kwargs['ylim'][0] - 0.15*delta_z, kwargs['ylim'][1] + 0.15*delta_z]
-        
-        # if delta_z < 0.15*delta_y:
-        #     kwargs['zlim'] = [kwargs['zlim'][0] - 0.15*delta_y, kwargs['zlim'][1] + 0.15*delta_y]
-
-    ###############################################################
-    ########### DIMENSION: 1 - VECTOR-DIMENSION: 3 ################
-    ###############################################################
-
-    elif self.dim == 1 and vector_field.shape == (3,self.xRes):
-        
-
-        ax = tool_plotly_define_3d_plot_ax(fig, ax)
-        
-        X, Y, Z = np.meshgrid(x, np.array([0]), np.array([0]), indexing='ij')
-
-        U = np.zeros(X.shape)
-        V = np.zeros(X.shape)
-        W = np.zeros(X.shape)
-
-        # Add the vector field
-        U[:,0,0] = vector_field[0]
-        V[:,0,0] = vector_field[1]
-        W[:,0,0] = vector_field[2]
-
-        # Add spacing
-        X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
-        X,Y,Z,U,V,W = _remove_nan_arrows(X,Y,Z,U,V,W)
-
-        # Normalize the vectors
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2), initial=0)
-
-        ax['vmin'] = kwargs.get('vmin', 0)
-        ax['vmax'] = kwargs.get('vmax', np.max(max_vector))
-
-        # Normalizing
-        U = U/max_vector
-        V = V/max_vector
-        W = W/max_vector
-
-        # Scale factors
-        vx_scale = kwargs.get('vx_scale', spacing*self.size_x/15)
-        vy_scale = kwargs.get('vy_scale', 1)
-        vz_scale = kwargs.get('vz_scale', 1)
-
-        # Scaling
-        U = vx_scale*U
-        V = vy_scale*V
-        W = vz_scale*W
-
-        if not kwargs['field_is_nan']:
-            fig.add_trace(go.Cone(x=X.flatten(), 
-                            y=Y.flatten(), 
-                            z=Z.flatten(), 
-                            u=U.flatten(), 
-                            v=V.flatten(), 
-                            w=W.flatten(), 
-                            colorscale=kwargs['colormap_object'], 
-                            sizemode='scaled', 
-                            sizeref=1, 
-                            showscale=False, 
-                            scene = ax['sceneN'],
-                            hovertemplate='<b>x:</b> %{x:.1f} a₀ <br>' +
-                                        '<b>ux:</b> %{u:.1f} <br>' +
-                                        '<b>uy:</b> %{v:.1f} <br>' +
-                                        '<b>uz:</b> %{w:.1f} <br>' +
-                                        '<b>|u|:</b> %{customdata:.1f}<extra></extra>',
-                                        customdata=np.sqrt(U**2 + V**2 + W**2).flatten()))
-
-        # kwargs['axis_equal'] = False
-        # kwargs['ylim'] = [-1,1]
-        # kwargs['zlim'] = [-1,1]
+            # Plotly scales the components of the cones by the extent of the data along each axis.
+            # Invisible points give the y- and z-axis an extent.
+            fig.add_trace(go.Scatter3d(x=[x[0], x[-1]],
+                                    y=[-half_width, half_width],
+                                    z=[-half_width, half_width],
+                                    mode='markers',
+                                    marker=dict(opacity=0),
+                                    hoverinfo='skip',
+                                    showlegend=False,
+                                    scene=ax['sceneN']))
 
     ###############################################################
     ########### DIMENSION: 2 - VECTOR-DIMENSION: 1 ################

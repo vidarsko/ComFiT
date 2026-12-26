@@ -191,6 +191,9 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `plot_vector_field` with plotly drew vector fields with two or three components in 1D systems as
+  overlapping spikes or nearly invisible dots. The arrows now show the direction and the colors the length,
+  and the hover text gives the actual components. (#50)
 - `PhaseFieldCrystal.calc_dislocation_nodes` works for sheared crystals, in 2D and 3D, when the shear was
   applied with `update_q_and_a_vectors=True`. Without it, an error explains what is needed. (#45)
 - `PhaseFieldCrystal.calc_demodulate_PFC` and `calc_PFC_from_amplitudes` use the actual positions in a sheared
