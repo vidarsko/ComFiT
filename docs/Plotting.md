@@ -134,7 +134,7 @@ The convention followed in `ComFiT` are as follows:
 * When a plotting function is called without the keyword `fig`, a new figure is created.
 * If a figure is provided by the keyword `fig=myfig` without `ax`, new axes covering the whole figure are added to `myfig`.
 What is already in the figure is not removed.
-* If an axes object is provided by the keyword `ax`, provide the figure it belongs to as well (`fig=myfig, ax=myax`).
+* If an axes object is provided by the keyword `ax`, the figure it belongs to is used, so `fig` is not needed.
 The new plot is then plotted on top of what is already in the axes.
 To replace the old plot, call `myax.clear()` first.
 * If a plot needs 3D axes and `ax` is two-dimensional, then `ax` is replaced by new 3D axes at the same position.

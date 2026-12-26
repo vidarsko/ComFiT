@@ -91,8 +91,12 @@ class BaseSystemPlot:
             fig = kwargs.get('fig', ax['fig'])
 
         elif plot_lib == "matplotlib":
-            fig = kwargs['fig'] if 'fig' in kwargs else plt.figure()
             ax = kwargs.get('ax', None)
+            if 'fig' in kwargs:
+                fig = kwargs['fig']
+            else:
+                # Use the figure that the axes belong to
+                fig = plt.figure() if ax is None else ax.figure
 
         # Extend field if not a complete array is given
         if field_type in ['real', 'complex', 'angle']:

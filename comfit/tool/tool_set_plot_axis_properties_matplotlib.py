@@ -82,7 +82,7 @@ def tool_set_plot_axis_properties_matplotlib(
     plot_is_3D = kwargs.get('plot_is_3D', False)
 
     ##### AXES #####
-    ax = kwargs.get('ax', plt.gca())
+    ax = kwargs['ax'] if 'ax' in kwargs else plt.gca()
 
     ##### SIZE #####
     if size is not None:

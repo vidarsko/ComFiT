@@ -37,7 +37,7 @@ def plot_surface_matplotlib(
     """
     field = kwargs['field']
     value = kwargs['value']
-    ax = kwargs.get('ax', plt.gca())
+    ax = kwargs['ax'] if 'ax' in kwargs else plt.gca()
     
     opacity = kwargs.get('opacity', 0.5)
     color = kwargs.get('color', 'b')

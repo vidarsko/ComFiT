@@ -211,6 +211,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- With matplotlib, giving `ax` without `fig` made an extra, empty figure and returned it. Now the figure that
+  the axes belong to is used and returned.
 - `conf_create_polycrystal('circular')` crashed in 3D. It now creates a cylinder along the z-axis, as the
   documentation says. In 1D, the error message says that the type is not valid.
 - `NematicLiquidCrystal.plot_field_velocity_and_director` crashed with plotly, and with `plot_lib` given only

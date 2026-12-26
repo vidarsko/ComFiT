@@ -39,8 +39,12 @@ def plot_nodes_matplotlib(
     """
 
     # Check if an axis object is provided
-    fig = kwargs.get('fig', plt.gcf())
     ax = kwargs.get('ax', None)
+    if 'fig' in kwargs:
+        fig = kwargs['fig']
+    else:
+        # Use the figure that the axes belong to
+        fig = plt.gcf() if ax is None else ax.figure
 
     # Check if there are nodes to be plotted, if not return the axes
     if not nodes:
