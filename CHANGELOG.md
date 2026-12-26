@@ -168,6 +168,10 @@ too large/risky for this pass).
   `calc_delta_function` now also works in 3D (it returned `None`).
 - `BoseEinsteinCondensate.calc_vortex_density_singular` returned the same as `calc_vortex_density`. It
   now uses `calc_defect_density_singular`, with 1 as the equilibrium value of `abs(psi)`.
+- `PhaseFieldCrystal.conf_apply_distortion` set `xmax`, `ymax` and `zmax` to the last grid point in 2D
+  and 3D, one grid spacing short of the period. They are now `xmin + size_x` and so on, as in
+  `BaseSystem`. This affects every 2D and 3D PFC object, since the constructor strains the crystal to
+  equilibrium. Features placed at fractions of `xmax` shift slightly. (#62)
 
 ### Fixed
 

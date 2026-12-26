@@ -168,6 +168,27 @@ class TestPhaseFieldCrystal(unittest.TestCase):
         for i in range(1, pfc.psi.shape[0]):
             self.assertTrue(np.all(pfc.psi[i] == 0))
 
+    def test_phase_field_crystal_distortion_keeps_limits_at_period(self):
+        """xmax - xmin equals size_x and the last grid point is xmax - dx, both
+        after construction and after a further distortion (issue #62)."""
+        systems = [
+            cf.PhaseFieldCrystal2DTriangular(3, 2),
+            cf.PhaseFieldCrystal2DSquare(3, 3),
+            cf.PhaseFieldCrystal3DBodyCenteredCubic(1, 1, 1),
+            cf.PhaseFieldCrystal3DFaceCenteredCubic(1, 1, 1),
+            cf.PhaseFieldCrystal3DSimpleCubic(1, 1, 1),
+        ]
+        for pfc in systems:
+            for distort in [False, True]:
+                if distort:
+                    pfc.conf_apply_distortion(0.1)
+                for axis in 'xyz'[:pfc.dim]:
+                    with self.subTest(system=type(pfc).__name__, distort=distort, axis=axis):
+                        axis_min = getattr(pfc, axis + 'min')
+                        axis_max = getattr(pfc, axis + 'max')
+                        self.assertAlmostEqual(axis_max - axis_min, getattr(pfc, 'size_' + axis))
+                        self.assertAlmostEqual(np.max(getattr(pfc, axis)), axis_max - getattr(pfc, 'd' + axis))
+
     ## 2D square tests
 
     def test_phase_field_crystal_2d_square_initial_amplitudes(self):

@@ -262,11 +262,12 @@ class PhaseFieldCrystal(BaseSystem):
             self.size_y = np.sqrt((distortion_matrix[1,0]*original_size_x)**2 + (distortion_matrix[1,1]*original_size_y)**2)
 
             # Updating the x and y coordinate limits
-            self.xmax = np.max(X)
+            # The max is the end of the period, one grid spacing past the last grid point
             self.xmin = np.min(X)
+            self.xmax = self.xmin + self.size_x
 
-            self.ymax = np.max(Y)
             self.ymin = np.min(Y)
+            self.ymax = self.ymin + self.size_y
 
             volume_factor = np.linalg.det(distortion_matrix)
             self.dV = self.dV*volume_factor
@@ -380,14 +381,15 @@ class PhaseFieldCrystal(BaseSystem):
             self.size_z = np.sqrt((distortion_matrix[2,0]*original_size_x)**2 + (distortion_matrix[2,1]*original_size_y)**2 + (distortion_matrix[2,2]*original_size_z)**2)
 
             # Updating the x and y coordinate limits
-            self.xmax = np.max(X)
+            # The max is the end of the period, one grid spacing past the last grid point
             self.xmin = np.min(X)
+            self.xmax = self.xmin + self.size_x
 
-            self.ymax = np.max(Y)
             self.ymin = np.min(Y)
+            self.ymax = self.ymin + self.size_y
 
-            self.zmax = np.max(Z)
             self.zmin = np.min(Z)
+            self.zmax = self.zmin + self.size_z
 
             volume_factor = np.linalg.det(distortion_matrix)
             self.dV = self.dV*volume_factor
