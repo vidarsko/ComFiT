@@ -318,6 +318,10 @@ too large/risky for this pass).
 
 ### Documentation
 
+- All the code examples in `docs/Plotting.md` now run as written. The matplotlib examples lacked
+  `plot_lib='matplotlib'` and `fig=fig`, some plotly examples lacked the import of numpy, and the keywords
+  `hold` and `figsize`, which do not exist, are removed. The description of what happens to existing plots
+  now follows the code.
 - Regenerated the demo figures of `plot_vector_field_in_plane`. The matplotlib figures showed the wrong
   plane, and the interactive figure was empty.
 - The LLM preprompt on the documentation landing page is now included from the library overview in

@@ -65,7 +65,6 @@ $$
 | `colorbar` | Boolean parameter indicating whether or not to plot the colorbar | `True` (if applicable) |
 | `colormap` | String specifying the colormap to be used | Varies |
 | `grid` | Boolean parameter indicating whether or not to plot the axes grid | `False` |
-| `hold` | Boolean parameter indicating whether or not to hold the current plot | `False` |
 | `opacity` | The opacity of the plot (only sometimes relevant) | 1 |
 | `plot_shadows` | Boolean parameter indicating whether or not to plot the shadows of the objects. Only applicable for `plot_complex_field`. | `True` |
 | `fig` | `plotly` or `matplotlib` figure handle | None |
@@ -94,7 +93,6 @@ To plot multiple graphs in the same figure, use the `plot_subplots` function bef
 
 * `nrows` (int): The number of rows in the subplot grid.
 * `ncols` (int): The number of columns in the subplot grid.
-* `figsize` (tuple): The size of the figure.
 
 The function returns a tuple `(fig, axs)`, where `fig` is the figure object and `axs` is a list of axis objects.
 Following `matplotlib` conventions, if the subplot grid is one-dimensional, `axs` is a one-dimensional list of axis objects; otherwise, `axs` is a two-dimensional list of lists (so `axs[i][j]` is the axis object at the ith row and jth column).
@@ -115,7 +113,8 @@ cfi = cf.BoseEinsteinCondensate(2)
 cfi.psi = cfi.x + 1j * cfi.y
 cfi.plot_lib = 'matplotlib'
 
-fig, axs = cfi.plot_subplots(2, 2, figsize=(10, 10))
+fig, axs = cfi.plot_subplots(2, 2)
+fig.set_size_inches(10, 10)
 
 cfi.plot_complex_field(cfi.psi, fig=fig, ax=axs[0][0])
 cfi.plot_field(abs(cfi.psi), fig=fig, ax=axs[0][1])
@@ -127,11 +126,14 @@ cfi.show(fig)
 
 The convention followed in `ComFiT` are as follows:
 
-* When a plotting function is called *without* a keyword argument specifying the current figure or axes, then the current figure will be cleared and potential axes (in the case of matplotlib) will be created onto it.
-This is because with no reference to which axes the plot is meant to go on top, there is no way of knowing.
-* If a figure is provided by the keyword `fig=myfig` with, then it will be cleared and the new plot will be plotted on `myfig`.
-This is because with no reference to which axes the plot is meant to go on top, there is no way of knowing.
-* If an axes object is provided by the keyword `ax`, then the `ax` instance will be cleared and the new plot will be plotted on `ax`, unless the keyword `hold=True` is provided, in which case the new plot will be plotted on top of the old plot.
+* When a plotting function is called without the keyword `fig`, a new figure is created.
+* If a figure is provided by the keyword `fig=myfig` without `ax`, new axes covering the whole figure are added to `myfig`.
+What is already in the figure is not removed.
+* If an axes object is provided by the keyword `ax`, provide the figure it belongs to as well (`fig=myfig, ax=myax`).
+The new plot is then plotted on top of what is already in the axes.
+To replace the old plot, call `myax.clear()` first.
+* If a plot needs 3D axes and `ax` is two-dimensional, then `ax` is replaced by new 3D axes at the same position.
+The plotting function returns the axes it has used, so write `fig, ax = bs.plot_field(field, fig=fig, ax=ax)` to plot in them again.
 
 To show the current plot, one writes
 
@@ -248,19 +250,19 @@ The `plot_field` function is used to plot a real field.
         fig = plt.figure()
 
         ax1 = fig.add_subplot(131)
-        bs = cf.BaseSystem(1,xRes=31)
+        bs = cf.BaseSystem(1,xRes=31, plot_lib='matplotlib')
         field = bs.x**2
-        bs.plot_field(field,ax=ax1)
+        bs.plot_field(field, fig=fig, ax=ax1)
 
         ax2 = fig.add_subplot(132)
-        bs = cf.BaseSystem(2,xRes=31,yRes=31)
+        bs = cf.BaseSystem(2,xRes=31,yRes=31, plot_lib='matplotlib')
         field = bs.x**2 + bs.y**2
-        bs.plot_field(field,ax=ax2)
+        bs.plot_field(field, fig=fig, ax=ax2)
 
         ax3 = fig.add_subplot(133, projection='3d')
-        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31)
+        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31, plot_lib='matplotlib')
         field = bs.x**2 + bs.y**2 + bs.z**2
-        bs.plot_field(field,ax=ax3)
+        bs.plot_field(field, fig=fig, ax=ax3)
 
         plt.show()
         ```
@@ -313,12 +315,12 @@ The `plot_field_in_plane` function is used to plot a real field in a plane.
         fig = plt.figure()
 
         ax1 = fig.add_subplot(121, projection='3d')
-        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31)
+        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31, plot_lib='matplotlib')
         field = (bs.x**2 + bs.y**2 + bs.z**2)
-        bs.plot_field_in_plane(field, ax=ax1)
+        bs.plot_field_in_plane(field, fig=fig, ax=ax1)
 
         ax2 = fig.add_subplot(122, projection='3d')
-        bs.plot_field_in_plane(field, ax=ax2, normal_vector=[1,1,0],position=[10,10,10])
+        bs.plot_field_in_plane(field, fig=fig, ax=ax2, normal_vector=[1,1,0],position=[10,10,10])
 
         plt.show()
         ```
@@ -366,29 +368,29 @@ The `plot_complex_field` function is used to plot a complex field.
         fig = plt.figure()
 
         ax1 = fig.add_subplot(231)
-        bs = cf.BaseSystem(1,xRes=31)
+        bs = cf.BaseSystem(1,xRes=31, plot_lib='matplotlib')
         field = bs.x**2*np.exp(1j*bs.x/3)
-        bs.plot_complex_field(field,ax=ax1)
+        bs.plot_complex_field(field, fig=fig, ax=ax1)
 
         ax2 = fig.add_subplot(232)
-        bs = cf.BaseSystem(2,xRes=31,yRes=31)
+        bs = cf.BaseSystem(2,xRes=31,yRes=31, plot_lib='matplotlib')
         field = (bs.x**2 + bs.y**2)*np.exp(1j*bs.x/3)
-        bs.plot_complex_field(field,ax=ax2,plot_method='phase_angle')
+        bs.plot_complex_field(field, fig=fig, ax=ax2,plot_method='phase_angle')
 
         ax3 = fig.add_subplot(233, projection='3d')
-        bs = cf.BaseSystem(2,xRes=31,yRes=31)
+        bs = cf.BaseSystem(2,xRes=31,yRes=31, plot_lib='matplotlib')
         field = (bs.x**2 + bs.y**2)*np.exp(1j*bs.x/3)
-        bs.plot_complex_field(field,ax=ax3,plot_method='3Dsurface')
+        bs.plot_complex_field(field, fig=fig, ax=ax3,plot_method='3Dsurface')
 
         ax5 = fig.add_subplot(235, projection='3d')
-        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31)
+        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31, plot_lib='matplotlib')
         field = (bs.x**2 + bs.y**2 + bs.z**2)*np.exp(1j*bs.x/3)
-        bs.plot_complex_field(field,ax=ax5,plot_method='phase_angle')
+        bs.plot_complex_field(field, fig=fig, ax=ax5,plot_method='phase_angle')
 
         ax6 = fig.add_subplot(236, projection='3d')
-        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31)
+        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31, plot_lib='matplotlib')
         field = (bs.x**2 + bs.y**2 + bs.z**2)*np.exp(1j*bs.x/3)
-        bs.plot_complex_field(field,ax=ax6,plot_method='phase_blob')
+        bs.plot_complex_field(field, fig=fig, ax=ax6,plot_method='phase_blob')
 
         plt.show()
         ```
@@ -400,6 +402,7 @@ The `plot_complex_field` function is used to plot a complex field.
 
         ```python
         import comfit as cf
+        import numpy as np
 
         bs1 = cf.BaseSystem(1,xRes=31)
         field1 = bs1.x**2*np.exp(1j*bs1.x/3)
@@ -445,12 +448,12 @@ The phase of the complex field is shown as the color of the field, where the col
         fig = plt.figure()
 
         ax1 = fig.add_subplot(121, projection='3d')
-        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31)
+        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31, plot_lib='matplotlib')
         complex_field = (bs.x**2 + bs.y**2 + bs.z**2)*np.exp(1j*bs.y/3)
-        bs.plot_complex_field_in_plane(complex_field, ax=ax1)
+        bs.plot_complex_field_in_plane(complex_field, fig=fig, ax=ax1)
 
         ax2 = fig.add_subplot(122, projection='3d')
-        bs.plot_complex_field_in_plane(complex_field, ax=ax2, normal_vector=[0,0,1],position=[10,10,10])
+        bs.plot_complex_field_in_plane(complex_field, fig=fig, ax=ax2, normal_vector=[0,0,1],position=[10,10,10])
 
         plt.show()
         ```
@@ -462,6 +465,7 @@ The phase of the complex field is shown as the color of the field, where the col
 
         ```python
         import comfit as cf
+        import numpy as np
 
         bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31)
         complex_field = (bs.x**2 + bs.y**2 + bs.z**2)*np.exp(1j*bs.y/3)
@@ -498,19 +502,19 @@ The `plot_angle_field` function is used to plot an angle field.
         fig = plt.figure()
 
         ax1 = fig.add_subplot(131)
-        bs = cf.BaseSystem(1,xRes=31)
+        bs = cf.BaseSystem(1,xRes=31, plot_lib='matplotlib')
         angle_field = np.mod((bs.x)/5,2*np.pi)-np.pi
-        bs.plot_angle_field(angle_field,ax=ax1)
+        bs.plot_angle_field(angle_field, fig=fig, ax=ax1)
 
         ax2 = fig.add_subplot(132)
-        bs = cf.BaseSystem(2,xRes=31,yRes=31)
+        bs = cf.BaseSystem(2,xRes=31,yRes=31, plot_lib='matplotlib')
         angle_field = np.mod((bs.x + 2*bs.y)/5,2*np.pi)-np.pi
-        bs.plot_angle_field(angle_field,ax=ax2)
+        bs.plot_angle_field(angle_field, fig=fig, ax=ax2)
 
         ax3 = fig.add_subplot(133, projection='3d')
-        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31)
+        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31, plot_lib='matplotlib')
         angle_field = np.mod((bs.x + 2*bs.y + 3*bs.z)/5,2*np.pi)-np.pi
-        bs.plot_angle_field(angle_field,ax=ax3)
+        bs.plot_angle_field(angle_field, fig=fig, ax=ax3)
 
         plt.show()
         ```
@@ -522,6 +526,7 @@ The `plot_angle_field` function is used to plot an angle field.
 
         ```python
         import comfit as cf
+        import numpy as np
 
         bs1 = cf.BaseSystem(1,xRes=31)
         angle_field1 = np.mod(bs1.x/5,2*np.pi)-np.pi
@@ -563,12 +568,12 @@ The `plot_angle_field_in_plane` function is used to plot an angle field in a pla
         fig = plt.figure()
 
         ax1 = fig.add_subplot(121, projection='3d')
-        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31)
+        bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31, plot_lib='matplotlib')
         angle_field = np.mod((bs.x + 2*bs.y + 3*bs.z)/5,2*np.pi)-np.pi
-        bs.plot_angle_field_in_plane(angle_field, ax=ax1)
+        bs.plot_angle_field_in_plane(angle_field, fig=fig, ax=ax1)
 
         ax2 = fig.add_subplot(122, projection='3d')
-        bs.plot_angle_field_in_plane(angle_field, ax=ax2, normal_vector=[0,0,1],position=[10,10,10])
+        bs.plot_angle_field_in_plane(angle_field, fig=fig, ax=ax2, normal_vector=[0,0,1],position=[10,10,10])
 
         plt.show()
         ```
@@ -580,6 +585,7 @@ The `plot_angle_field_in_plane` function is used to plot an angle field in a pla
 
         ```python
         import comfit as cf
+        import numpy as np
 
         bs = cf.BaseSystem(3,xRes=31,yRes=31,zRes=31)
         angle_field = np.mod((bs.x + 2*bs.y + 3*bs.z)/5,2*np.pi)-np.pi
@@ -653,58 +659,58 @@ The following table summarizes the behavior of the `plot_vector_field` function.
         fig = plt.figure()
 
         #1D system
-        bs = cf.BaseSystem(1,xRes=31)
+        bs = cf.BaseSystem(1,xRes=31, plot_lib='matplotlib')
 
         # 1D vector field
         ax1 = fig.add_subplot(331)
         vector_field = np.array([bs.x*np.cos(bs.x/5)])
-        bs.plot_vector_field(vector_field,ax=ax1, spacing=1)
+        bs.plot_vector_field(vector_field, fig=fig, ax=ax1, spacing=1)
 
         # 2D vector field
         ax2 = fig.add_subplot(332, projection='3d')
         vector_field = np.array([bs.x*np.cos(bs.x/5), bs.x*np.sin(bs.x/5)])
-        bs.plot_vector_field(vector_field,ax=ax2, spacing=2)
+        bs.plot_vector_field(vector_field, fig=fig, ax=ax2, spacing=2)
 
         # 3D vector field
         ax3 = fig.add_subplot(333, projection='3d')
         vector_field = np.array([bs.x*np.cos(bs.x/5), bs.x*np.sin(bs.x/5), bs.x*np.cos(bs.x/5)])
-        bs.plot_vector_field(vector_field,ax=ax3, spacing=3)
+        bs.plot_vector_field(vector_field, fig=fig, ax=ax3, spacing=3)
 
         #2D system
-        bs = cf.BaseSystem(2,xRes=31,yRes=31)
+        bs = cf.BaseSystem(2,xRes=31,yRes=31, plot_lib='matplotlib')
 
         # 1D vector field
         ax4 = fig.add_subplot(334)
         vector_field = np.array([bs.x*np.cos(bs.y/5)])
-        bs.plot_vector_field(vector_field,ax=ax4,spacing=3)
+        bs.plot_vector_field(vector_field, fig=fig, ax=ax4,spacing=3)
 
         # 2D vector field
         ax5 = fig.add_subplot(335)
         vector_field = np.array([bs.x*np.cos(bs.y/5), bs.y*np.sin(bs.x/5)])
-        bs.plot_vector_field(vector_field,ax=ax5,spacing=5)
+        bs.plot_vector_field(vector_field, fig=fig, ax=ax5,spacing=5)
 
         # 3D vector field
         ax6 = fig.add_subplot(336, projection='3d')
         vector_field = np.array([bs.x*np.cos(bs.y/5), bs.y*np.sin(bs.x/5), bs.x*np.cos(bs.y/5)])
-        bs.plot_vector_field(vector_field,ax=ax6, spacing=3)
+        bs.plot_vector_field(vector_field, fig=fig, ax=ax6, spacing=3)
 
         # 3D system
-        bs = cf.BaseSystem(3,xRes=11,yRes=11,zRes=11)
+        bs = cf.BaseSystem(3,xRes=11,yRes=11,zRes=11, plot_lib='matplotlib')
 
         # 1D vector field
         ax7 = fig.add_subplot(337, projection='3d')
         vector_field = np.array([bs.z+bs.x*np.cos(bs.y/5)])
-        bs.plot_vector_field(vector_field,ax=ax7,spacing=3)
+        bs.plot_vector_field(vector_field, fig=fig, ax=ax7,spacing=3)
 
         # 2D vector field
         ax8 = fig.add_subplot(338, projection='3d')
         vector_field = np.array([bs.z+ bs.x*np.cos(bs.y/5), bs.z + bs.y*np.sin(bs.x/5)])
-        bs.plot_vector_field(vector_field,ax=ax8,spacing=5)
+        bs.plot_vector_field(vector_field, fig=fig, ax=ax8,spacing=5)
 
         # 3D vector field
         ax9 = fig.add_subplot(339, projection='3d')
         vector_field = np.array([bs.z+ bs.x*np.cos(bs.y/5), bs.z + bs.y*np.sin(bs.x/5), -bs.z + bs.x*np.cos(bs.y/5)])
-        bs.plot_vector_field(vector_field,ax=ax9,spacing=3)
+        bs.plot_vector_field(vector_field, fig=fig, ax=ax9,spacing=3)
 
         plt.show()
         ```
@@ -778,14 +784,14 @@ The `plot_vector_field_in_plane` function is used to plot a vector field in a pl
         fig = plt.figure()
 
         ax1 = fig.add_subplot(121, projection='3d')
-        bs = cf.BaseSystem(3,xRes=11,yRes=11,zRes=11)
+        bs = cf.BaseSystem(3,xRes=11,yRes=11,zRes=11, plot_lib='matplotlib')
         vector_field = np.array([bs.z+bs.x*np.cos(bs.y/5), bs.z+bs.y*np.sin(bs.x/5), -bs.z+bs.x*np.cos(bs.y/5)])
-        bs.plot_vector_field_in_plane(vector_field, ax=ax1)
+        bs.plot_vector_field_in_plane(vector_field, fig=fig, ax=ax1)
 
         ax2 = fig.add_subplot(122, projection='3d')
-        bs = cf.BaseSystem(3,xRes=11,yRes=11,zRes=11)
+        bs = cf.BaseSystem(3,xRes=11,yRes=11,zRes=11, plot_lib='matplotlib')
         vector_field = np.array([bs.z+bs.x*np.cos(bs.y/5), bs.z+bs.y*np.sin(bs.x/5)])
-        bs.plot_vector_field_in_plane(vector_field, ax=ax2, normal_vector=[0,1,1],position=[2,3,3])
+        bs.plot_vector_field_in_plane(vector_field, fig=fig, ax=ax2, normal_vector=[0,1,1],position=[2,3,3])
 
         plt.show()
         ```
