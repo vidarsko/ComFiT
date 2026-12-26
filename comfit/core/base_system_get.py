@@ -1,3 +1,5 @@
+from typing import Union
+
 import numpy as np
 import scipy as sp
 
@@ -66,7 +68,7 @@ class BaseSystemGet:
             elif i == 2:
                 return tensor[2] if j == 0 else tensor[4] if j == 1 else -(tensor[0] + tensor[3])
 
-    def get_component_from_antisymmetric_tensor(self, tensor: np.ndarray, i: int, j: int) -> np.ndarray:
+    def get_component_from_antisymmetric_tensor(self, tensor: np.ndarray, i: int, j: int) -> Union[int, np.ndarray]:
         """Gets the i,j component of an antisymmetric tensor saved in an array structure.
 
         Parameters

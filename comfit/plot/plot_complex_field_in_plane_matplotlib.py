@@ -5,6 +5,7 @@ if TYPE_CHECKING:
 
 # General packages
 import numpy as np
+from numpy.typing import ArrayLike
 import matplotlib.pyplot as plt
 import scipy as sp
 from matplotlib.figure import Figure
@@ -21,8 +22,8 @@ from comfit.tool import tool_complete_field, \
 def plot_complex_field_in_plane_matplotlib(
         self: 'BaseSystem',
         complex_field: np.ndarray,
-        normal_vector: Optional[np.ndarray] = None,
-        position: Optional[np.ndarray] = None,
+        normal_vector: Optional[ArrayLike] = None,
+        position: Optional[ArrayLike] = None,
         **kwargs: Any
         ) -> Tuple[Figure, Axes]:
     """Plot the complex field in a plane perpendicular to the given normal vector.

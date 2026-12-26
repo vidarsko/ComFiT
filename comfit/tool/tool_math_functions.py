@@ -28,7 +28,7 @@ def tool_multinom(
         prod = np.prod([factorial(count) for count in counts.values()])
         return 1 / prod
 
-def tool_levi_civita_symbol(i, j, k):
+def tool_levi_civita_symbol(i: int, j: int, k: int) -> int:
     """Calculate the Levi-Civita symbol (antisymmetric tensor).
 
     The Levi-Civita symbol is defined as:

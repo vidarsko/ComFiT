@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 def tool_colormap(
         colormap_string : str, 
         plot_lib : Literal['plotly', 'matplotlib'] = 'plotly'
-        ) -> Union[mcolors.LinearSegmentedColormap, List[Tuple[float, str]]]:
+        ) -> Union[mcolors.Colormap, str, list]:
     """Get a colormap for a plot.
 
     Parameters
@@ -21,8 +21,8 @@ def tool_colormap(
     
     Returns
     -------
-    Union[mcolors.LinearSegmentedColormap, List[Tuple[float, str]]]
-        For plotly: List of tuples with (position, rgb color string)
+    Union[mcolors.Colormap, str, list]
+        For plotly: List of (position, rgb color string), or the name of a plotly colormap
         For matplotlib: A matplotlib colormap object
     """
     

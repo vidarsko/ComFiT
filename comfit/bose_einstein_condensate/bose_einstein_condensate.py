@@ -1,6 +1,7 @@
-from typing import Callable, Union, Optional
+from typing import Callable, Union, Optional, Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 import matplotlib.pyplot as plt
 from comfit.core.base_system import BaseSystem
 from tqdm import tqdm
@@ -8,7 +9,7 @@ from mpl_toolkits.mplot3d import Axes3D
 import scipy as sp
 
 class BoseEinsteinCondensate(BaseSystem):
-    def __init__(self, dim: int, **kwargs):
+    def __init__(self, dim: int, **kwargs: Any) -> None:
         """Initializes a system to simulate a Bose-Einstein Condensate using the Gross-Pitaevskii equation.
 
         Parameters
@@ -60,7 +61,7 @@ class BoseEinsteinCondensate(BaseSystem):
                 Dimension: {self.dim}\n"
 
     # CONFIGURATION FUNCTIONS
-    def conf_initial_condition_disordered(self, noise_strength: float = 0.01) -> np.ndarray:
+    def conf_initial_condition_disordered(self, noise_strength: float = 0.01) -> None:
         """Sets disordered initial condition for the BoseEinsteinCondensate with some thermal fluctuations
 
         Parameters
@@ -93,7 +94,7 @@ class BoseEinsteinCondensate(BaseSystem):
         self.psi = np.array([noise_strength * self.psi])
         self.psi_f = sp.fft.fftn(self.psi)
 
-    def conf_external_potential(self, V_ext: Union[Callable, float], additive: bool = False) -> None:
+    def conf_external_potential(self, V_ext: Union[Callable, float, np.ndarray], additive: bool = False) -> None:
         """Sets the external potential of the system.
 
         Parameters
@@ -140,12 +141,12 @@ class BoseEinsteinCondensate(BaseSystem):
         self.psi_f = sp.fft.fftn(self.psi)
 
     # CONFIGURATION FUNCTIONS
-    def conf_insert_vortex(self, charge: int = 1, position: Optional[list[float]] = None):
+    def conf_insert_vortex(self, charge: float = 1, position: Optional[ArrayLike] = None) -> None:
         """Sets the initial condition for a vortex dipole
 
         Parameters
         ----------
-        charge : int
+        charge : float
             the charge of the vortex
         position : list
             the position of the vortex
@@ -169,9 +170,9 @@ class BoseEinsteinCondensate(BaseSystem):
 
     def conf_insert_vortex_dipole(
         self,
-        dipole_vector: Optional[list[float]] = None,
-        dipole_position: Optional[list[float]] = None
-    ):
+        dipole_vector: Optional[ArrayLike] = None,
+        dipole_position: Optional[ArrayLike] = None
+    ) -> None:
         """Sets the initial condition for a vortex dipole configuration in a 2-dimensional system.
 
         Returns
@@ -201,8 +202,8 @@ class BoseEinsteinCondensate(BaseSystem):
 
     def conf_insert_vortex_filament(
             self,
-            position = None,
-            charge = None
+            position: Optional[ArrayLike] = None,
+            charge: Optional[float] = None
     ) -> None:
         """ Insert a vortex line into the condensate. The vortex line is assumed to be elongated along the z-axis.
 
@@ -210,7 +211,7 @@ class BoseEinsteinCondensate(BaseSystem):
         ----------
         position : array_like, optional
             the position in the xy-plane of the vortex filament (vector)
-        charge : int, optional
+        charge : float, optional
             the charge of the vortex filament
 
         Returns
@@ -238,9 +239,9 @@ class BoseEinsteinCondensate(BaseSystem):
 
     def conf_insert_vortex_ring(
         self,
-        position: Optional[list[float]] = None,
+        position: Optional[ArrayLike] = None,
         radius: Optional[float] = None,
-        normal_vector: list[float] = [0, 0, 1]
+        normal_vector: ArrayLike = [0, 0, 1]
     ) -> None:
         """Sets the initial condition for a vortex ring configuration in a 3-dimensional system
 
@@ -302,9 +303,9 @@ class BoseEinsteinCondensate(BaseSystem):
                 # self.conf_insert_vortex(charge=vortex['charge'], position=[7, 0])
 
     def conf_dissipative_frame(self, interface_width: float = 7, 
-                                    frame_width_x: float = None, 
-                                    frame_width_y: float = None, 
-                                    frame_width_z: float = None) -> None:
+                                    frame_width_x: Optional[float] = None, 
+                                    frame_width_y: Optional[float] = None, 
+                                    frame_width_z: Optional[float] = None) -> None:
 
         '''Configures a dissipative frame around the computational domain
 
@@ -453,7 +454,7 @@ class BoseEinsteinCondensate(BaseSystem):
 
     # CALCULATION FUNCTIONS
 
-    def calc_nonlinear_evolution_function_f(self, psi: np.ndarray, t) -> np.ndarray:
+    def calc_nonlinear_evolution_function_f(self, psi: np.ndarray, t: float) -> np.ndarray:
         """Calculates the non-linear evolution term of the dGPE
 
         Parameters
@@ -470,7 +471,7 @@ class BoseEinsteinCondensate(BaseSystem):
         psi2 = np.abs(psi) ** 2
         return sp.fft.fftn((1j + self.gamma) * (-self.V_ext(t) - psi2) * psi)
 
-    def calc_nonlinear_evolution_term_comoving_f(self, psi: np.ndarray, t) -> np.ndarray:
+    def calc_nonlinear_evolution_term_comoving_f(self, psi: np.ndarray, t: float) -> np.ndarray:
         """Calculates the non-linear evolution term of the dGPE when gamma is not a constant.
 
         Relevant for example in the comoving frame when we have a dissipative frame around the edge.
@@ -645,7 +646,7 @@ class BoseEinsteinCondensate(BaseSystem):
         # The equilibrium value of abs(psi) is 1 in the absence of an external potential
         return self.calc_defect_density_singular([np.real(self.psi[0]), np.imag(self.psi[0])], psi0=1)
 
-    def calc_vortex_velocity_field(self, dt_psi: np.ndarray, psi: Optional[np.ndarray] = None) -> np.ndarray:
+    def calc_vortex_velocity_field(self, dt_psi: np.ndarray, psi: Optional[np.ndarray] = None) -> list[np.ndarray]:
         """Calculates the vortex velocity field of the system.
 
         Parameters

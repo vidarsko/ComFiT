@@ -15,7 +15,15 @@ from comfit.tool import (
     tool_extract_node_arrays
 )
 
-def _add_node_arrows(fig, ax, positions, vectors, arrow_length, color, name):
+def _add_node_arrows(
+        fig: go.Figure,
+        ax: dict,
+        positions: np.ndarray,
+        vectors: np.ndarray,
+        arrow_length: float,
+        color: str,
+        name: str
+        ) -> None:
     """Add an arrow at each node of a 3D plot.
 
     The arrows are drawn with lines rather than cones, since plotly scales the cones by the extent

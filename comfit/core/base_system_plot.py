@@ -2,6 +2,7 @@ from typing import Union, Optional, Literal, Tuple, Dict, List, Any, TYPE_CHECKI
 
 
 import numpy as np
+from numpy.typing import ArrayLike
 import scipy as sp
 
 from comfit.tool import tool_colormap
@@ -60,10 +61,10 @@ class BaseSystemPlot:
 
     def plot_prepare(
         self: 'BaseSystemPlot', 
-        field: np.ndarray, 
+        field: Union[np.ndarray, List, Tuple], 
         field_type: Literal['real', 'complex', 'angle', 'vector'], 
-        **kwargs: any
-        ) -> Tuple[np.ndarray, Union[go.Figure, plt.Figure], Any, Dict]:
+        **kwargs: Any
+        ) -> Tuple[Union[np.ndarray, List, Tuple], Union[go.Figure, plt.Figure], Any, Dict]:
         """Prepare axis and figure for plotting.
 
         Parameters
@@ -182,7 +183,11 @@ class BaseSystemPlot:
 
         return field, fig, ax, kwargs
     
-    def check_if_fourier_and_adjust(self, field, **kwargs):
+    def check_if_fourier_and_adjust(
+            self,
+            field: Union[np.ndarray, List, Tuple],
+            **kwargs: Any
+            ) -> Tuple[Union[np.ndarray, List, Tuple], Dict]:
         """Check if the field is in Fourier space and adjust it if necessary.
 
         Parameters
@@ -362,7 +367,7 @@ class BaseSystemPlot:
 
     def plot_vector_field(
             self: 'BaseSystemPlot', 
-            vector_field: np.ndarray, 
+            vector_field: Union[np.ndarray, List, Tuple], 
             **kwargs: Any
             ) -> Tuple[Union[go.Figure, plt.Figure], Any]:
         """Plot a vector field.
@@ -403,8 +408,8 @@ class BaseSystemPlot:
     def plot_field_in_plane(
         self: 'BaseSystemPlot',
         field: np.ndarray,
-        normal_vector: Optional[np.ndarray] = None,
-        position: Optional[np.ndarray] = None,
+        normal_vector: Optional[ArrayLike] = None,
+        position: Optional[ArrayLike] = None,
         **kwargs: Any
         ) -> Tuple[Union[go.Figure, plt.Figure], Any]:
         """Plot the field in a plane.
@@ -453,8 +458,8 @@ class BaseSystemPlot:
     def plot_complex_field_in_plane(
         self: 'BaseSystemPlot',
         complex_field: np.ndarray,
-        normal_vector: Optional[np.ndarray] = None,
-        position: Optional[np.ndarray] = None,
+        normal_vector: Optional[ArrayLike] = None,
+        position: Optional[ArrayLike] = None,
         **kwargs: Any
         ) -> Tuple[Union[go.Figure, plt.Figure], Any]:
         """Plot the complex field in a plane.
@@ -504,8 +509,8 @@ class BaseSystemPlot:
     def plot_angle_field_in_plane(
         self: 'BaseSystemPlot',
         angle_field: np.ndarray,
-        normal_vector: Optional[np.ndarray] = None,
-        position: Optional[np.ndarray] = None,
+        normal_vector: Optional[ArrayLike] = None,
+        position: Optional[ArrayLike] = None,
         **kwargs: Any
         ) -> Tuple[Union[go.Figure, plt.Figure], Any]:
         """Plot the angle field in a plane.
@@ -548,10 +553,10 @@ class BaseSystemPlot:
 
     def plot_vector_field_in_plane(
         self: 'BaseSystemPlot',
-        vector_field: np.ndarray,
-        normal_vector: Optional[np.ndarray] = None,
-        position: Optional[np.ndarray] = None,
-        spacing = None,
+        vector_field: Union[np.ndarray, List, Tuple],
+        normal_vector: Optional[ArrayLike] = None,
+        position: Optional[ArrayLike] = None,
+        spacing: Optional[float] = None,
         **kwargs: Any
         ) -> Tuple[Union[go.Figure, plt.Figure], Any]:
         """Plot the vector field in a plane.
@@ -596,7 +601,7 @@ class BaseSystemPlot:
 
     def plot_nodes(
             self: 'BaseSystemPlot', 
-            nodes: Dict[str, Any], 
+            nodes: List[Dict[str, Any]], 
             **kwargs: Any
             ) ->  Tuple[Union[go.Figure, plt.Figure], Any]:
         """Plot nodes.

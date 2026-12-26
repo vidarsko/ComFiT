@@ -1,4 +1,4 @@
-from typing import Tuple
+from typing import Tuple, List, Union
 
 # General packages
 import numpy as np
@@ -7,7 +7,7 @@ import numpy as np
 def tool_generate_numbers_between(
         cmin: float,
         cmax: float
-        ) -> Tuple[np.ndarray, float]:
+        ) -> Tuple[Union[List[int], np.ndarray], float, bool]:
     """Generate evenly spaced numbers between given minimum and maximum values.
 
     This function generates a sequence of numbers between cmin and cmax with
@@ -23,10 +23,11 @@ def tool_generate_numbers_between(
 
     Returns
     -------
-    tuple[np.ndarray, float]
+    tuple[Union[list[int], np.ndarray], float, bool]
         A tuple containing:
         - np.ndarray: Array of evenly spaced numbers between cmin and cmax
         - float: The exponent of the range magnitude (delta_exp)
+        - bool: Whether the numbers are given relative to the middle of the range
 
     Raises
     ------

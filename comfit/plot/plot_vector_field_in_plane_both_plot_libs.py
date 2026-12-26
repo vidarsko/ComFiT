@@ -1,11 +1,12 @@
 # Type checking imports
-from typing import TYPE_CHECKING, Optional, Any, Tuple
+from typing import TYPE_CHECKING, Optional, Any, Tuple, List, Union
 
 if TYPE_CHECKING:
     from comfit.core.base_system import BaseSystem
 
 # Standard library imports
 import numpy as np
+from numpy.typing import ArrayLike
 import scipy as sp
 
 # Third-party library imports
@@ -50,9 +51,9 @@ def _remove_close_points(points: np.ndarray, min_distance: float = 0.5) -> np.nd
 
 def plot_vector_field_in_plane_both_plot_libs(
         self: 'BaseSystem',
-        vector_field: np.ndarray,
-        position: Optional[np.ndarray] = None,
-        normal_vector: Optional[np.ndarray] = None,
+        vector_field: Union[np.ndarray, List, Tuple],
+        position: Optional[ArrayLike] = None,
+        normal_vector: Optional[ArrayLike] = None,
         spacing: Optional[int] = None,
         **kwargs: Any
         ) -> Tuple[Any, Any]:

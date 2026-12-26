@@ -1,3 +1,5 @@
+from typing import Any
+
 import numpy as np
 import scipy as sp
 from comfit.tool.tool_print_in_color import tool_print_in_color
@@ -5,7 +7,7 @@ from comfit.tool.tool_configure_axis import tool_configure_axis
 
 class BaseSystemInit:
     """ Initialization methods for the base system class."""
-    def __init__(self, dim: int, **kwargs):
+    def __init__(self, dim: int, **kwargs: Any) -> None:
         """Initialize the class with the given parameters.
 
         Parameters

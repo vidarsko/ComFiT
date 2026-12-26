@@ -2,6 +2,7 @@ from typing import Optional, Union, Literal, TYPE_CHECKING, List, Dict, Any
 
 # General packages
 import numpy as np
+from numpy.typing import ArrayLike
 import matplotlib.pyplot as plt
 import scipy as sp
 
@@ -12,7 +13,7 @@ from comfit.tool import tool_colormap
 class QuantumMechanics(BaseSystem):
     def __init__(self : 'QuantumMechanics',
             dim: int,
-            **kwargs: Dict[str, Any]
+            **kwargs: Any
             ) -> None:
         """Initializes a quantum mechanics system evolving according to the Schrödinger equation
 
@@ -60,9 +61,9 @@ class QuantumMechanics(BaseSystem):
 
     def conf_initial_condition_gaussian(
             self : 'QuantumMechanics',
-            position: Optional[Union[List[float], np.ndarray]] = None,
+            position: Optional[ArrayLike] = None,
             width: Optional[float] = None,
-            initial_velocity: Optional[Union[float, list[float]]] = None
+            initial_velocity: Optional[ArrayLike] = None
             ) -> None:
         """Set the initial condition to a Gaussian wavepacket.
 
@@ -108,8 +109,8 @@ class QuantumMechanics(BaseSystem):
     def conf_harmonic_potential(
             self : 'QuantumMechanics', 
             trapping_strength: Optional[float] = None
-            ) -> None:
-        """Set the external potential to a harmonic trap
+            ) -> np.ndarray:
+        """Calculate a harmonic trap, which can be assigned to self.V_ext
 
         Parameters
         ----------
@@ -118,8 +119,8 @@ class QuantumMechanics(BaseSystem):
 
         Returns
         -------
-        None       
-            Configures self.V_ext.
+        numpy.ndarray
+            The harmonic potential. self.V_ext is not changed.
         """
 
         if trapping_strength is None:

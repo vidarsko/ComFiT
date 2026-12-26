@@ -27,7 +27,13 @@ def _limits_ignoring_nan(component: np.ndarray) -> list:
         return [0, 0]
     return [np.nanmin(component), np.nanmax(component)]
 
-def _add_arrows_3d(ax, positions, vectors, magnitudes, axis_widths):
+def _add_arrows_3d(
+        ax: matplotlib.axes.Axes,
+        positions: np.ndarray,
+        vectors: np.ndarray,
+        magnitudes: np.ndarray,
+        axis_widths: Union[list, np.ndarray]
+        ) -> None:
     """Draw arrows in a 3D plot where the axes have very different scales.
 
     The heads made by ax.quiver assume that the axes have the same scale, and
@@ -80,7 +86,7 @@ def _add_arrows_3d(ax, positions, vectors, magnitudes, axis_widths):
 
 def plot_vector_field_matplotlib(
         self: 'BaseSystem',
-        vector_field: Union[np.ndarray, List],
+        vector_field: Union[np.ndarray, List, Tuple],
         **kwargs: Any
         ) -> Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
     """Plot the vector field using matplotlib.

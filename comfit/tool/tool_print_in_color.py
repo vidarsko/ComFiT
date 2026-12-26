@@ -2,7 +2,7 @@ from typing import Optional
 
 def tool_print_in_color(
         string : str, 
-        color : Optional[str] = 'red'):
+        color : Optional[str] = 'red') -> None:
     """Print a string in color.
 
     Parameters

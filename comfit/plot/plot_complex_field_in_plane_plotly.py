@@ -5,6 +5,7 @@ if TYPE_CHECKING:
 
 # General packages
 import numpy as np
+from numpy.typing import ArrayLike
 import scipy as sp
 import matplotlib.pyplot as plt
 import plotly.graph_objects as go
@@ -20,8 +21,8 @@ from comfit.tool import tool_complete_field,\
 def plot_complex_field_in_plane_plotly(
         self: 'BaseSystem',
         complex_field: np.ndarray,
-        normal_vector: Optional[np.ndarray] = None,
-        position: Optional[np.ndarray] = None,
+        normal_vector: Optional[ArrayLike] = None,
+        position: Optional[ArrayLike] = None,
         **kwargs: Any
         ) -> tuple[go.Figure, dict]:
     """Plot the complex field in a plane perpendicular to the given normal vector.

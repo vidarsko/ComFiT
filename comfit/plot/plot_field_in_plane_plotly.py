@@ -4,6 +4,7 @@ if TYPE_CHECKING:
 
 # Standard library imports
 import numpy as np
+from numpy.typing import ArrayLike
 from scipy.interpolate import griddata
 from skimage.measure import marching_cubes
 
@@ -18,8 +19,8 @@ from comfit.tool import tool_plotly_define_3d_plot_ax, tool_plotly_colorbar
 def plot_field_in_plane_plotly(
         self: 'BaseSystem',
         field: np.ndarray,
-        normal_vector: Optional[np.ndarray] = None,
-        position: Optional[np.ndarray] = None,
+        normal_vector: Optional[ArrayLike] = None,
+        position: Optional[ArrayLike] = None,
         **kwargs: Any
         ) -> Tuple[go.Figure, Dict]:
     """Plot the field in a plane perpendicular to the given normal vector.

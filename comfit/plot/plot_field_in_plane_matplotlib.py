@@ -4,6 +4,7 @@ if TYPE_CHECKING:
     from comfit.core.base_system import BaseSystem
 
 import numpy as np
+from numpy.typing import ArrayLike
 import matplotlib.pyplot as plt
 import scipy as sp
 from skimage.measure import marching_cubes
@@ -21,8 +22,8 @@ from comfit.tool import (
 def plot_field_in_plane_matplotlib(
         self: 'BaseSystem',
         field: np.ndarray,
-        normal_vector: Optional[np.ndarray] = None,
-        position: Optional[np.ndarray] = None,
+        normal_vector: Optional[ArrayLike] = None,
+        position: Optional[ArrayLike] = None,
         **kwargs: Any
     ) -> Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
     """Plot the field in a plane perpendicular to the given normal vector.

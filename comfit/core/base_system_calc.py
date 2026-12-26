@@ -1,7 +1,8 @@
 from math import factorial
-from typing import Literal, Optional, Union
+from typing import Literal, Optional, Union, Any, Callable
 
 import numpy as np
+from numpy.typing import ArrayLike
 import scipy as sp
 
 from comfit.tool.tool_math_functions import tool_multinom
@@ -13,16 +14,16 @@ class BaseSystemCalc:
     # Calculation of angle fields for vortices of different types
     def calc_angle_field_single_vortex(
         self,
-        position: Optional[list] = None,
-        charge: int = 1
+        position: Optional[ArrayLike] = None,
+        charge: float = 1
     ) -> np.ndarray:
         """Calculate the angle field due to a single vortex.
         
         Parameters
         ----------
-        position : list, optional
+        position : array_like, optional
             The position of the vortex. Defaults to None.
-        charge : int, optional
+        charge : float, optional
             The charge of the vortex. Defaults to 1.
         
         Returns
@@ -47,14 +48,14 @@ class BaseSystemCalc:
 
     def calc_angle_field_vortex_dipole(
         self,
-        dipole_vector: Optional[Union[list[float], tuple[float]]] = None,
-        dipole_position: Optional[list[float]] = None
+        dipole_vector: Optional[ArrayLike] = None,
+        dipole_position: Optional[ArrayLike] = None
     ) -> np.ndarray:
         """Calculates the angle field for a double vortex system.
 
         Parameters
         ----------
-        dipole_vector : list or tuple, optional
+        dipole_vector : array_like, optional
             The dipole vector. If None, defaults to [size_x/3, 0].
         dipole_position : list, optional
             The position of the center of mass of the dipole. If None, defaults to the middle of the grid.
@@ -113,16 +114,16 @@ class BaseSystemCalc:
 
     def calc_angle_field_vortex_filament(
             self,
-            position: Optional[list] = None,
-            charge: int = 1
+            position: Optional[ArrayLike] = None,
+            charge: float = 1
     ) -> np.ndarray:
         """Calculate the angle field due to a single vortex filament aligned with the z acis
 
         Parameters
         ----------
-        position : list, optional
+        position : array_like, optional
             The position of the vortex. Defaults to None.
-        charge : int, optional
+        charge : float, optional
             The charge of the vortex. Defaults to 1.
 
         Returns
@@ -149,15 +150,15 @@ class BaseSystemCalc:
 
     def calc_angle_field_vortex_ring(
             self,
-            position: Optional[list[float]] = None,
+            position: Optional[ArrayLike] = None,
             radius: Optional[float] = None,
-            normal_vector: np.ndarray = [0, 0, 1]
+            normal_vector: ArrayLike = [0, 0, 1]
             ) -> np.ndarray:
         """Calculate the angle field for a vortex ring.
         
         Parameters
         ----------
-        position : list, optional
+        position : array_like, optional
             The position of the vortex ring. If None, defaults to the middle of the grid.
         radius : float, optional
             The radius of the vortex ring. If None, defaults to 1/3 of the minimum system size.
@@ -265,7 +266,7 @@ class BaseSystemCalc:
 
         return k
 
-    def calc_k2(self):
+    def calc_k2(self) -> np.ndarray:
         """Calculates the squared wavenumber.
 
         Parameters
@@ -287,7 +288,7 @@ class BaseSystemCalc:
             self._k2_cache = sum([self.k[i] ** 2 for i in range(len(self.k))])
         return self._k2_cache.copy()
 
-    def calc_gaussian_filter_f(self, a0=None):
+    def calc_gaussian_filter_f(self, a0: Optional[float] = None) -> np.ndarray:
         """Calculate Gaussian filter in Fourier space.
 
         This method computes a Gaussian filter in Fourier space using the formula:
@@ -314,7 +315,7 @@ class BaseSystemCalc:
 
         return np.exp(-1 / 2 * a0 ** 2 * self.calc_k2())
 
-    def calc_coarse_grain(self, field: np.ndarray, width=None) -> np.ndarray:
+    def calc_coarse_grain(self, field: np.ndarray, width: Optional[float] = None) -> np.ndarray:
         """Calculate the coarse-grained field using a Gaussian filter.
 
         Parameters
@@ -345,7 +346,7 @@ class BaseSystemCalc:
             # For real fields, ensure the output remains real
             return np.real(self.ifft(self.fft(field) * self.calc_gaussian_filter_f(width)))
 
-    def calc_determinant_field(self, psi: list[np.ndarray, np.ndarray]) -> np.ndarray:
+    def calc_determinant_field(self, psi: Union[list[np.ndarray], np.ndarray]) -> np.ndarray:
         """Calculate the determinant transformation of a given field.
 
         The D-field used in the calculation of the topologicel defect density fields. 
@@ -387,7 +388,7 @@ class BaseSystemCalc:
 
                 return np.array(result)
 
-    def calc_defect_density(self, psi: list[np.ndarray, np.ndarray], psi0=1) -> np.ndarray:
+    def calc_defect_density(self, psi: Union[list[np.ndarray], np.ndarray], psi0: Union[float, np.ndarray] = 1) -> np.ndarray:
         """Calculate the defect density of a given psi field.
         
         Parameters
@@ -405,7 +406,7 @@ class BaseSystemCalc:
 
         return 1 / (np.pi * psi0 ** 2) * self.calc_determinant_field(psi)
 
-    def calc_defect_density_singular(self, psi: np.ndarray, psi0=1) -> np.ndarray:
+    def calc_defect_density_singular(self, psi: Union[list[np.ndarray], np.ndarray], psi0: float = 1) -> np.ndarray:
         """Calculate the singular defect density for a given psi field.
 
         Parameters
@@ -424,9 +425,9 @@ class BaseSystemCalc:
 
     def calc_defect_velocity_field(
         self,
-        psi: list[np.ndarray, np.ndarray],
-        dt_psi: list[np.ndarray, np.ndarray]
-    ) -> list[np.ndarray, np.ndarray]:
+        psi: Union[list[np.ndarray], np.ndarray],
+        dt_psi: Union[list[np.ndarray], np.ndarray]
+    ) -> list[np.ndarray]:
         """Calculate the velocity field of the defects in the psi field.
 
         Parameters
@@ -518,7 +519,12 @@ class BaseSystemCalc:
 
                 return [Vx, Vy, Vz]
 
-    def calc_defect_current_density(self, psi, dt_psi, psi0=1):
+    def calc_defect_current_density(
+            self,
+            psi: Union[list[np.ndarray], np.ndarray],
+            dt_psi: Union[list[np.ndarray], np.ndarray],
+            psi0: Union[float, np.ndarray] = 1
+            ) -> list[np.ndarray]:
         """Calculates the conserved current of the superfluid density.
 
         Parameters
@@ -549,7 +555,7 @@ class BaseSystemCalc:
 
                 return [Jx, Jy]
 
-    def calc_delta_function(self, psi: list[np.ndarray, np.ndarray], psi0=1):
+    def calc_delta_function(self, psi: Union[list[np.ndarray], np.ndarray], psi0: float = 1) -> np.ndarray:
         """Calculate the delta function for a given wavefunction.
 
         Parameters
@@ -600,12 +606,12 @@ class BaseSystemCalc:
         return (a <= self.x) & (self.x <= b)
         
 
-    def calc_region_disk(self, position: list[float], radius: float) -> np.ndarray:
+    def calc_region_disk(self, position: ArrayLike, radius: float) -> np.ndarray:
         """Calculates a boolean array indicating whether a point is within a disk of a given radius.
         
         Parameters
         ----------
-        position : list[float]
+        position : array_like
             The position of the disk
         radius : float
             The radius of the disk
@@ -627,13 +633,13 @@ class BaseSystemCalc:
             raise Exception("Not valid for other dimensions.")
 
     def calc_region_ball(self, 
-            position: list[float], 
+            position: ArrayLike, 
             radius: float) -> np.ndarray:
         """Calculate a boolean array indicating whether a point is within a ball of a given radius.
         
         Parameters
         ----------
-        position : list[float]
+        position : array_like
             The position of the ball
         radius : float
             The radius of the ball
@@ -655,10 +661,10 @@ class BaseSystemCalc:
             raise Exception("Not valid for other dimensions.")
 
     def calc_gaussian(self, 
-            position=None, 
-            width=None, 
-            top=None,
-            value=None):
+            position: Optional[ArrayLike] = None, 
+            width: Optional[float] = None, 
+            top: Optional[float] = None,
+            value: Optional[float] = None) -> np.ndarray:
         """Calculate the Gaussian function.
         
         Parameters
@@ -699,12 +705,12 @@ class BaseSystemCalc:
 
         return value*(2*np.pi*width**2)**(-self.dim/2)*np.exp(-r2/(2*width**2))
 
-    def calc_distance_squared_to_point(self, position: Union[float, list[float]]) -> np.ndarray:
+    def calc_distance_squared_to_point(self, position: ArrayLike) -> np.ndarray:
         """Calculate the squared distance from each point in the grid to a specified position.
 
         Parameters
         ----------
-        position : Union[float, list[float]]
+        position : float or array_like
             The target position. Should be a single float for 1D systems or a list of floats for higher dimensions.
 
         Returns
@@ -753,9 +759,9 @@ class BaseSystemCalc:
 
     def calc_region_cylinder(
         self,
-        position: list[float],
+        position: ArrayLike,
         radius: float,
-        normal_vector: np.ndarray,
+        normal_vector: ArrayLike,
         height: float
     ) -> np.ndarray:
         """Calculates a boolean array indicating whether a point is within a cylinder of a given radius and height.
@@ -808,15 +814,15 @@ class BaseSystemCalc:
         else:
             raise Exception("Not valid for other dimensions.")
 
-    def calc_integrate_field(self, field: np.ndarray, region: Optional[int] = None) -> float:
+    def calc_integrate_field(self, field: np.ndarray, region: Optional[np.ndarray] = None) -> float:
         """Calculates the integrated field value within a specified region.
         
         Parameters
         ----------
         field : numpy.ndarray
             The field array to integrate.
-        region : Optional[int], default=None
-            If provided, specifies the region to integrate over.
+        region : numpy.ndarray, optional
+            Boolean array that is True in the region to integrate over.
             If None, integrates over the entire field.
         
         Returns
@@ -835,7 +841,11 @@ class BaseSystemCalc:
         else:
             return np.sum(field[region]) * self.dV
 
-    def calc_integrating_factors_f_and_solver(self, omega_f, method: Literal["ETD2RK", "ETD4RK"]) -> tuple:
+    def calc_integrating_factors_f_and_solver(
+            self,
+            omega_f: np.ndarray,
+            method: Literal["ETD2RK", "ETD4RK"]
+            ) -> tuple[list[np.ndarray], Callable]:
         """Calculates the integrating factors and the solver for the evolution equation.
         
         Parameters
@@ -872,7 +882,7 @@ class BaseSystemCalc:
     def calc_advect_field(
         self,
         field: np.ndarray,
-        u: np.ndarray,
+        u: Union[list[np.ndarray], np.ndarray],
         field_f: Optional[np.ndarray] = None,
         order: int = 3
     ) -> np.ndarray:
@@ -949,7 +959,7 @@ class BaseSystemCalc:
 
 
 
-    def calc_evolution_integrating_factors_ETD2RK(self, omega_f: np.ndarray, tol: float = 10 ** (-5)) -> list:
+    def calc_evolution_integrating_factors_ETD2RK(self, omega_f: np.ndarray, tol: float = 10 ** (-5)) -> list[np.ndarray]:
         """Calculates integrating factors for ETD2RK.
         
         Parameters
@@ -980,7 +990,7 @@ class BaseSystemCalc:
 
         return integrating_factors_f
 
-    def calc_evolution_integrating_factors_ETD4RK(self, omega_f: np.ndarray, tol: float = 0.5) -> list:
+    def calc_evolution_integrating_factors_ETD4RK(self, omega_f: np.ndarray, tol: float = 0.5) -> list[np.ndarray]:
         """Calculate the evolution integrating factors using the ETDRK4 method.
             
         Parameters
@@ -1001,7 +1011,7 @@ class BaseSystemCalc:
         z = omega_f * self.dt
         small = np.abs(z) < tol
 
-        def evaluate(closed_form, series_coefficient):
+        def evaluate(closed_form: Callable, series_coefficient: Callable[[int], float]) -> np.ndarray:
             result = np.zeros_like(z)
             z_large = z[~small]
             result[~small] = closed_form(z_large, np.exp(z_large))
@@ -1013,7 +1023,7 @@ class BaseSystemCalc:
             result[small] = series
             return self.dt * result
 
-        def phi(k, n):
+        def phi(k: int, n: int) -> float:
             """Coefficient of z**n in the function phi_k(z) = sum_n z**n / (n+k)!"""
             return 1 / factorial(n + k)
 
@@ -1097,7 +1107,7 @@ class BaseSystemCalc:
         defect_density: np.ndarray,
         charge_tolerance: Optional[float] = None,
         integration_radius: Optional[float] = None
-    ):
+    ) -> list[dict[str, Any]]:
         """Calculate the positions and charges of defect nodes based on the defect density.
         
         Parameters

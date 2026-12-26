@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 def plot_subplots_plotly(
         number_of_rows: int,
         number_of_columns: int
-        ) -> Tuple[go.Figure, Dict[str, Any]]:
+        ) -> Tuple[go.Figure, np.ndarray]:
     """Create a plotly figure with subplots.
 
     Parameters
@@ -19,8 +19,8 @@ def plot_subplots_plotly(
 
     Returns
     -------
-    Tuple[go.Figure, Dict[str, Any]]
-        A tuple containing the Plotly figure and axes dictionary.
+    Tuple[go.Figure, np.ndarray]
+        A tuple containing the Plotly figure and an array of axes dictionaries.
     """
     fig = go.Figure()
     if number_of_columns == 1:

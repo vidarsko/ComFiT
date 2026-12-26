@@ -4,11 +4,11 @@ from typing import Tuple
 import numpy as np
 
 def tool_add_spacing_2d(
-        X,
-        Y,
-        U,
-        V,
-        spacing
+        X: np.ndarray,
+        Y: np.ndarray,
+        U: np.ndarray,
+        V: np.ndarray,
+        spacing: int
         ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Add spacing to a 2D field.
 

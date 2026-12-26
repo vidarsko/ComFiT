@@ -37,7 +37,21 @@ def _remove_nan_arrows(*arrays: np.ndarray) -> Tuple[np.ndarray, ...]:
     valid = ~np.any([np.isnan(array) for array in arrays], axis=0)
     return tuple(array[valid] for array in arrays)
 
-def _add_arrows(fig, ax, X, Y, Z, U, V, W, vx_scale, vy_scale, vz_scale, colormap_object, sizeref):
+def _add_arrows(
+        fig: go.Figure,
+        ax: dict,
+        X: np.ndarray,
+        Y: np.ndarray,
+        Z: np.ndarray,
+        U: np.ndarray,
+        V: np.ndarray,
+        W: np.ndarray,
+        vx_scale: float,
+        vy_scale: float,
+        vz_scale: float,
+        colormap_object: Any,
+        sizeref: float
+        ) -> None:
     """Add arrows colored by their length to a 3D plot.
 
     Parameters
@@ -91,7 +105,13 @@ def _add_arrows(fig, ax, X, Y, Z, U, V, W, vx_scale, vy_scale, vz_scale, colorma
                                         '<b>|u|:</b> %{customdata[3]:.2f}<extra></extra>',
                             customdata=np.stack((U.flatten(), V.flatten(), W.flatten(), lengths.flatten()), axis=-1)))
 
-def _add_invisible_corners(fig, ax, xlim, ylim, zlim):
+def _add_invisible_corners(
+        fig: go.Figure,
+        ax: dict,
+        xlim: Union[list, np.ndarray],
+        ylim: Union[list, np.ndarray],
+        zlim: Union[list, np.ndarray]
+        ) -> None:
     """Add invisible points that give the data an extent along each axis of a 3D plot.
 
     Plotly scales the components of the arrows by the extent of the data along each axis,
@@ -120,7 +140,13 @@ def _add_invisible_corners(fig, ax, xlim, ylim, zlim):
                             showlegend=False,
                             scene=ax['sceneN']))
 
-def _add_equal_extents(fig, ax, xlim, ylim, zlim):
+def _add_equal_extents(
+        fig: go.Figure,
+        ax: dict,
+        xlim: Union[list, np.ndarray],
+        ylim: Union[list, np.ndarray],
+        zlim: Union[list, np.ndarray]
+        ) -> None:
     """Give the data in a 3D plot the same extent along each axis, using invisible points.
 
     Plotly divides the components of the arrows by these extents before it finds the colors,
@@ -143,7 +169,15 @@ def _add_equal_extents(fig, ax, xlim, ylim, zlim):
     corners = np.array([-1, 1])*max(lim[1] - lim[0] for lim in [xlim, ylim, zlim])/2
     _add_invisible_corners(fig, ax, *[(lim[0] + lim[1])/2 + corners for lim in [xlim, ylim, zlim]])
 
-def _set_true_proportions(self, fig, ax, kwargs, xlim, ylim, zlim):
+def _set_true_proportions(
+        self: 'BaseSystem',
+        fig: go.Figure,
+        ax: dict,
+        kwargs: dict,
+        xlim: Union[list, np.ndarray],
+        ylim: Union[list, np.ndarray],
+        zlim: Union[list, np.ndarray]
+        ) -> None:
     """Make the same length equally long along each axis of a 3D plot.
 
     Limits given by the user are kept, and the proportions are then left to plotly.
@@ -186,7 +220,7 @@ def _set_true_proportions(self, fig, ax, kwargs, xlim, ylim, zlim):
 
 def plot_vector_field_plotly(
         self: 'BaseSystem',
-        vector_field: Union[np.ndarray, List],
+        vector_field: Union[np.ndarray, List, Tuple],
         **kwargs: Any
         ) -> Tuple[go.Figure, dict]:
     """Plot the vector field using Plotly.

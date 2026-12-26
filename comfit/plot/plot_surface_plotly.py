@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Any, Dict
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 if TYPE_CHECKING:
     from comfit.core.base_system import BaseSystem
@@ -16,13 +16,13 @@ def plot_surface_plotly(
         self: 'BaseSystem',
         field: np.ndarray,
         value: float,
-        opacity: float = 0.5,
-        color: str = 'b',
+        opacity: Optional[Union[float, np.ndarray]] = 0.5,
+        color: Optional[Union[str, tuple, np.ndarray]] = 'b',
         plt_colormap_object: Any = None,
-        hovertemplate: str = None,
-        customdata: np.ndarray = None,
+        hovertemplate: Optional[str] = None,
+        customdata: Optional[np.ndarray] = None,
         **kwargs: Any
-        ) -> go.Mesh3d:
+        ) -> Tuple[go.Mesh3d, List]:
     """Plot the surface of the given field.
 
     Parameters
@@ -44,8 +44,8 @@ def plot_surface_plotly(
 
     Returns
     -------
-    go.Mesh3D
-        The plotly mesh object containing the surface plot.
+    Tuple[go.Mesh3d, List]
+        The plotly mesh object containing the surface plot, and a list of its shadow meshes.
     """
 
     customdata = None

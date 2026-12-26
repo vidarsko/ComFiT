@@ -1,5 +1,5 @@
 # Standard library imports
-from typing import Tuple, Any
+from typing import Tuple, Any, Union
 
 # Third-party library imports
 import matplotlib.pyplot as plt
@@ -9,7 +9,7 @@ import numpy as np
 def plot_subplots_matplotlib(
     number_of_rows: int,
     number_of_columns: int
-    ) -> Tuple[plt.Figure, plt.Axes]:
+    ) -> Tuple[plt.Figure, Union[plt.Axes, np.ndarray]]:
     """Create a figure with a grid of subplots.
 
     Parameters
