@@ -5,6 +5,7 @@ if TYPE_CHECKING:
 
 # Standard library imports
 import numpy as np
+from mpl_toolkits.mplot3d.art3d import Line3DCollection
 
 # Third-party library imports
 import matplotlib.pyplot as plt
@@ -25,6 +26,57 @@ def _limits_ignoring_nan(component: np.ndarray) -> list:
     if np.all(np.isnan(component)):
         return [0, 0]
     return [np.nanmin(component), np.nanmax(component)]
+
+def _add_arrows_3d(ax, positions, vectors, magnitudes, axis_widths):
+    """Draw arrows in a 3D plot where the axes have very different scales.
+
+    The heads made by ax.quiver assume that the axes have the same scale, and
+    become much too wide when they do not. Here, the shape of the heads is found
+    after dividing by the widths of the axes.
+
+    Parameters
+    ----------
+    ax : Axes3D
+        The axes to draw in.
+    positions : np.ndarray
+        The starting points of the arrows, of shape (number of arrows, 3).
+    vectors : np.ndarray
+        The arrows, in units of the axes, of shape (number of arrows, 3).
+    magnitudes : np.ndarray
+        The length of each vector before scaling, relative to the longest one. It sets
+        the width of the heads, so that they are visible also for short arrows.
+    axis_widths : list
+        The width of each axis.
+
+    Returns
+    -------
+    None
+        Adds the arrows to the axes.
+    """
+    axis_widths = np.array(axis_widths, dtype=float)
+    lengths = np.linalg.norm(vectors/axis_widths, axis=1)
+
+    # Remove arrows that are nan or have no length
+    valid = lengths > 0
+    positions, vectors, magnitudes, lengths = positions[valid], vectors[valid], magnitudes[valid], lengths[valid]
+    if len(positions) == 0:
+        return
+
+    # A direction normal to each arrow
+    directions = vectors/axis_widths/lengths[:, None]
+    normals = np.cross(directions, [0, 0, 1])
+    normals[np.linalg.norm(normals, axis=1) < 1e-6] = [1, 0, 0]
+    normals = normals/np.linalg.norm(normals, axis=1)[:, None]
+
+    # The head is 30% of the arrow
+    tips = positions + vectors
+    along = 0.3*vectors
+    across = 0.035*magnitudes[:, None]*normals*axis_widths
+
+    ends = [positions, tips - along + across, tips - along - across]
+    segments = np.concatenate([np.stack([tips, end], axis=1) for end in ends])
+    ax.add_collection3d(Line3DCollection(segments, colors='blue'))
+
 
 def plot_vector_field_matplotlib(
         self: 'BaseSystem',
@@ -164,8 +216,10 @@ def plot_vector_field_matplotlib(
         V = V/max_vector
         W = W/max_vector
 
+        magnitudes = np.sqrt(U**2 + V**2 + W**2).flatten()
+
         # Scale factors
-        vx_scale = kwargs.get('vx_scale', spacing*self.size_x/15/self.a0)
+        vx_scale = kwargs.get('vx_scale', self.size_x/15/self.a0)
         vy_scale = kwargs.get('vy_scale', 1)
         vz_scale = kwargs.get('vz_scale', 1)
 
@@ -174,7 +228,9 @@ def plot_vector_field_matplotlib(
         V = vy_scale*V
         W = vz_scale*W
 
-        ax.quiver(X, Y, Z, U, V, W, color='blue')
+        positions = np.array([X, Y, Z]).reshape(3, -1).T
+        vectors = np.array([U, V, W]).reshape(3, -1).T
+        _add_arrows_3d(ax, positions, vectors, magnitudes, axis_widths=[self.size_x/self.a0, 2, 2])
 
         kwargs['ylim'] = [-1,1]
         kwargs['zlim'] = [-1,1]

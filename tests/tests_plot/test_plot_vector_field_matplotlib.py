@@ -51,6 +51,37 @@ class TestPlotVectorFieldMatplotlib(unittest.TestCase):
         self.assertIsInstance(fig, matplotlib.figure.Figure)
         self.assertIsInstance(ax, matplotlib.axes.Axes)
 
+    def test_plot_1D_vector_dim3_arrows(self):
+        """The arrows fit in the plot, also in large systems."""
+        for xRes in [21, 101, 401]:
+            for vector in [[1, 0, 0], [0, 2, 0], [0, 0, 1], [1, 1, 1]]:
+                with self.subTest(xRes=xRes, vector=vector):
+                    bs = cf.BaseSystem(1, xRes=xRes, plot_lib='matplotlib')
+                    bs.a0 = 2
+                    field = np.array(vector)[:, None]*np.ones(xRes)
+                    field[:, 0] = np.nan
+                    field[:, -1] = 0
+                    fig, ax = bs.plot_vector_field(field)
+
+                    # The shafts come first, and then the two sides of the heads
+                    segments = np.array(ax.collections[0]._segments3d)
+                    self.assertTrue(np.all(np.isfinite(segments)))
+                    shafts = segments[:len(segments)//3]
+                    vectors = shafts[:, 0] - shafts[:, 1]
+                    expected = np.array(vector)/np.linalg.norm(vector)*[xRes/15/2, 1, 1]
+                    np.testing.assert_allclose(vectors, np.tile(expected, (len(shafts), 1)), atol=1e-9)
+
+                    # The heads are small in all directions
+                    heads = segments[len(shafts):]
+                    self.assertLess(np.max(np.abs(heads[:, 0] - heads[:, 1])/[xRes/2, 2, 2]), 0.16)
+                    # and equally wide for all directions
+                    width = (heads[:len(shafts), 1] - heads[len(shafts):, 1])/[xRes/2, 2, 2]
+                    np.testing.assert_allclose(np.linalg.norm(width, axis=1), 0.07)
+
+        # Fields without any arrows
+        for value in [0, np.nan]:
+            bs.plot_vector_field(value*np.ones([3, xRes]))
+
     def test_plot_2D_vector_dim1(self):
         """Test 2D vector field with vector dimension 1."""
         vector_field = (np.random.rand(self.system2D.xRes, self.system2D.yRes),)
