@@ -51,6 +51,9 @@ def plot_surface_plotly(
     customdata = None
 
     verts, faces, _, _ = marching_cubes(field, value)
+
+    # Next to nan values, marching_cubes returns vertices that are nan. Remove their faces.
+    faces = faces[~np.isnan(verts[faces]).any(axis=(1, 2))]
     
     # Calculate the centroids of each triangle
     centroids = np.mean(verts[faces], axis=1)

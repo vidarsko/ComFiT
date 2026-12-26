@@ -140,7 +140,7 @@ def plot_complex_field_matplotlib(
             # Keyword arguments particular to the phase angle plot
             grid = kwargs.get('grid', False)
 
-            rho_normalized = rho / np.max(rho)
+            rho_normalized = rho / np.nanmax(rho)
 
             custom_colormap = kwargs['colormap_object']
             
@@ -151,7 +151,8 @@ def plot_complex_field_matplotlib(
             padding=0.05
             
             mesh = ax.pcolormesh(X, Y, theta, shading='auto', cmap=custom_colormap, vmin=-np.pi, vmax=np.pi)
-            mesh.set_alpha(rho_normalized)
+            # Points without a value (nan, or a field that is zero everywhere) are transparent
+            mesh.set_alpha(np.nan_to_num(rho_normalized))
  
 
     elif self.dim == 3:
@@ -161,7 +162,7 @@ def plot_complex_field_matplotlib(
 
         plot_method = kwargs.get('plot_method', 'phase_blob')
 
-        rho_normalized = rho / np.max(rho)
+        rho_normalized = rho / np.nanmax(rho)
 
         colormap = kwargs['colormap_object']
 
@@ -211,6 +212,11 @@ def plot_complex_field_matplotlib(
 
             if np.nanmin(rho_normalized)<phase_blob_threshold<np.nanmax(rho_normalized):
                 verts, faces, _, _ = marching_cubes(rho_normalized, phase_blob_threshold)
+
+                # Next to nan values, marching_cubes returns vertices that are nan. Remove their faces.
+                faces = faces[~np.isnan(verts[faces]).any(axis=(1, 2))]
+                used_verts, faces = np.unique(faces, return_inverse=True)
+                verts, faces = verts[used_verts], faces.reshape(-1, 3)
 
                 # Calculate the centroids of each triangle
                 centroids = np.mean(verts[faces], axis=1)

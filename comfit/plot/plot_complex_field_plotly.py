@@ -178,7 +178,7 @@ def plot_complex_field_plotly(
         ymin = y[0]
         ymax = y[-1]+dy
 
-        rho_normalized = rho / np.max(rho)
+        rho_normalized = rho / np.nanmax(rho)
 
         if plot_method == '3Dsurface':
 
@@ -212,6 +212,9 @@ def plot_complex_field_plotly(
 
             # Create an RGBA image array
             rgba_image = cm.ScalarMappable(norm=norm, cmap=plt_colormap_object).to_rgba(theta)
+
+            # Points without a value (nan, or a field that is zero everywhere) are white
+            rho_normalized = np.nan_to_num(rho_normalized)
 
             # Apply the spatial opacity
             for i in range(rgba_image.shape[0]):
@@ -287,7 +290,7 @@ def plot_complex_field_plotly(
         # Keyword arguments particular to the 3D case
         plot_method = kwargs.get('plot_method', 'phase_blob')
         
-        rho_normalized = rho / np.max(rho)
+        rho_normalized = rho / np.nanmax(rho)
 
         if plot_method == 'phase_angle':
 
@@ -355,7 +358,7 @@ def plot_complex_field_plotly(
 
                 mesh, shadow_meshes = plot_surface_plotly(self, 
                                         field=rho, 
-                                        value=phase_blob_threshold*np.max(rho), 
+                                        value=phase_blob_threshold*np.nanmax(rho), 
                                         alpha=1,
                                         color=complex_field,
                                         plt_colormap_object=plt_colormap_object,

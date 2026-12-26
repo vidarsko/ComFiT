@@ -20,6 +20,12 @@ from comfit.tool import (
     tool_set_plot_axis_properties_matplotlib
 )
 
+def _limits_ignoring_nan(component: np.ndarray) -> list:
+    """Return the minimum and maximum of a component, ignoring nan values."""
+    if np.all(np.isnan(component)):
+        return [0, 0]
+    return [np.nanmin(component), np.nanmax(component)]
+
 def plot_vector_field_matplotlib(
         self: 'BaseSystem',
         vector_field: Union[np.ndarray, List],
@@ -90,7 +96,7 @@ def plot_vector_field_matplotlib(
         X,Y,U,V = tool_add_spacing_2d(X,Y,U,V,spacing)
 
         ax.quiver(X, Y, U, V, color='blue', angles='xy', scale_units='xy', scale=1)
-        kwargs['ylim'] = [np.min(vector_field[0]), np.max(vector_field[0])]
+        kwargs['ylim'] = _limits_ignoring_nan(vector_field[0])
         
 
     ###############################################################
@@ -115,10 +121,10 @@ def plot_vector_field_matplotlib(
 
         ax.quiver(X, Y, Z, U, V, W, color='blue')
 
-        kwargs['ylim'] = [np.min(vector_field[0]), np.max(vector_field[0])]
+        kwargs['ylim'] = _limits_ignoring_nan(vector_field[0])
         delta_y = kwargs['ylim'][1] - kwargs['ylim'][0]
 
-        kwargs['zlim'] = [np.min(vector_field[1]), np.max(vector_field[1])]
+        kwargs['zlim'] = _limits_ignoring_nan(vector_field[1])
         delta_z = kwargs['zlim'][1] - kwargs['zlim'][0]
 
         if delta_y < 0.15*delta_z:
@@ -151,7 +157,7 @@ def plot_vector_field_matplotlib(
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
 
         # Normalize the vectors
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2))
+        max_vector = np.nanmax(np.sqrt(U ** 2 + V ** 2 + W ** 2))
 
         # Normalizing
         U = U/max_vector
@@ -189,7 +195,7 @@ def plot_vector_field_matplotlib(
         X,Y,U,V = tool_add_spacing_2d(X,Y,U,V,spacing)
 
         # Normalize the vectors
-        max_vector = np.max(np.sqrt(U ** 2))
+        max_vector = np.nanmax(np.sqrt(U ** 2))
         
         U = U / max_vector
 
@@ -215,7 +221,7 @@ def plot_vector_field_matplotlib(
 
         X, Y, U, V = tool_add_spacing_2d(X,Y,vector_field[0],vector_field[1],spacing)
 
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2))
+        max_vector = np.nanmax(np.sqrt(U ** 2 + V ** 2))
     
         U = U / max_vector
         V = V / max_vector
@@ -253,7 +259,7 @@ def plot_vector_field_matplotlib(
 
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
 
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2))
+        max_vector = np.nanmax(np.sqrt(U ** 2 + V ** 2 + W ** 2))
 
         # Normalizing
         U = U / max_vector
@@ -296,7 +302,7 @@ def plot_vector_field_matplotlib(
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
 
         # Normalize the vectors
-        max_vector = np.max(np.sqrt(U ** 2))
+        max_vector = np.nanmax(np.sqrt(U ** 2))
         U = U / max_vector
 
         # Scale factors
@@ -327,7 +333,7 @@ def plot_vector_field_matplotlib(
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
 
         # Normalize the vectors
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2))
+        max_vector = np.nanmax(np.sqrt(U ** 2 + V ** 2))
         U = U / max_vector
         V = V / max_vector
 
@@ -366,7 +372,7 @@ def plot_vector_field_matplotlib(
         
 
         # Normalize the vectors
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2))
+        max_vector = np.nanmax(np.sqrt(U ** 2 + V ** 2 + W ** 2))
 
         U = U / max_vector
         V = V / max_vector

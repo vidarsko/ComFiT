@@ -99,7 +99,7 @@ def plot_complex_field_in_plane_matplotlib(
     colors = colormap(theta_normalized)
 
     # Blend the colors with white according to rho (normalized)
-    colors[:,3] = (rho_verts/np.max(rho_verts)).ravel()
+    colors[:,3] = np.nan_to_num(rho_verts/np.nanmax(rho_verts)).ravel()
 
     # Extract coordinates
     x = kwargs.get('x', self.x/self.a0).flatten()

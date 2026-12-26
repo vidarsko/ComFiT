@@ -191,6 +191,10 @@ too large/risky for this pass).
 
 ### Fixed
 
+- Vector and complex fields with some `nan` values can be plotted (#60). They either crashed
+  `plot_vector_field` and `plot_complex_field`, or made the whole plot blank. Arrows and points with
+  `nan` values are now left out, also in the `_in_plane` versions. `plot_complex_field` with matplotlib
+  no longer crashes for a field that is zero everywhere.
 - `type_of_evolution` could not be passed to the 2D and 3D `PhaseFieldCrystal` constructors: they
   raised `TypeError: got multiple values for keyword argument 'type_of_evolution'`.
 - `plot_field_velocity_and_director` with matplotlib raised `NameError` for the colormaps

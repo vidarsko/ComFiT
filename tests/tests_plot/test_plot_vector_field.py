@@ -18,6 +18,29 @@ class TestPlotVectorField(unittest.TestCase):
         import matplotlib.pyplot as plt
         plt.close('all')
 
+    def test_nan_values(self):
+        """Arrows with nan values are left out, and the rest are drawn."""
+        for plot_lib in ['plotly', 'matplotlib']:
+            for dim in [1, 2, 3]:
+                bs = cf.BaseSystem(dim, xRes=9, **{k: 9 for k in ['yRes', 'zRes'][:dim-1]}, plot_lib=plot_lib)
+                component = np.sin(bs.x) + 2 + np.zeros(bs.dims)
+                component_nan = component.copy()
+                component_nan[(slice(2, 5),)*dim] = np.nan
+
+                for n in [1, 2, 3]:
+                    for name, field in [('some nan', component_nan), ('zero', 0*component), ('all nan', np.nan*component)]:
+                        with self.subTest(plot_lib=plot_lib, dim=dim, n=n, field=name):
+                            fig, ax = bs.plot_vector_field(np.array([field]*n), spacing=1)
+
+                            if plot_lib == 'matplotlib':
+                                fig.canvas.draw()
+                            elif name == 'some nan' and (dim, n) != (1, 1):
+                                # (1, 1) is drawn as a line
+                                arrows = fig.data[0]
+                                self.assertEqual(len(arrows.x), 9**dim - 3**dim)
+                                lengths = arrows.marker.size if dim == 2 and n < 3 else arrows.u + arrows.v + arrows.w
+                                self.assertTrue(np.all(np.isfinite(lengths)))
+
     def test_all_matplotlib(self):
         plot_lib = 'matplotlib'
 

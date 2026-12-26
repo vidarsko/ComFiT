@@ -21,6 +21,22 @@ from comfit.tool import (
     tool_plotly_colorbar
 )
 
+def _remove_nan_arrows(*arrays: np.ndarray) -> Tuple[np.ndarray, ...]:
+    """Remove the arrows that have a nan component.
+
+    Parameters
+    ----------
+    *arrays : np.ndarray
+        The coordinates and components of the arrows, all of the same shape.
+
+    Returns
+    -------
+    Tuple[np.ndarray, ...]
+        The flattened arrays, without the arrows that have a nan component.
+    """
+    valid = ~np.any([np.isnan(array) for array in arrays], axis=0)
+    return tuple(array[valid] for array in arrays)
+
 def plot_vector_field_plotly(
         self: 'BaseSystem',
         vector_field: Union[np.ndarray, List],
@@ -111,9 +127,10 @@ def plot_vector_field_plotly(
         W[:,0,0] = vector_field[1]
 
         ax['vmin'] = kwargs.get('vmin', 0)
-        ax['vmax'] = kwargs.get('vmax', np.max(np.sqrt(vector_field[0]**2 + vector_field[1]**2)))
+        ax['vmax'] = kwargs.get('vmax', np.nanmax(np.sqrt(vector_field[0]**2 + vector_field[1]**2), initial=0))
 
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
+        X,Y,Z,U,V,W = _remove_nan_arrows(X,Y,Z,U,V,W)
 
         if not kwargs['field_is_nan']:
             fig.add_trace(go.Cone(x=X.flatten(), 
@@ -170,9 +187,10 @@ def plot_vector_field_plotly(
 
         # Add spacing
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
+        X,Y,Z,U,V,W = _remove_nan_arrows(X,Y,Z,U,V,W)
 
         # Normalize the vectors
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2))
+        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2), initial=0)
 
         ax['vmin'] = kwargs.get('vmin', 0)
         ax['vmax'] = kwargs.get('vmax', np.max(max_vector))
@@ -229,14 +247,15 @@ def plot_vector_field_plotly(
         V = np.zeros(X.shape)
 
         X,Y,U,V = tool_add_spacing_2d(X,Y,U,V,spacing)
+        X,Y,U,V = _remove_nan_arrows(X,Y,U,V)
 
         # Normalize the vectors
-        max_vector = np.max(np.sqrt(U ** 2))
+        max_vector = np.max(np.sqrt(U ** 2), initial=0)
         
         ax['vmin'] = kwargs.get('vmin', 0)
         ax['vmax'] = kwargs.get('vmax', np.max(max_vector))
 
-        U = U / max_vector
+        U = U / max(max_vector, 1e-12)
 
         # Scale factors
         vx_scale = kwargs.get('vx_scale', spacing*dx)
@@ -251,7 +270,7 @@ def plot_vector_field_plotly(
         v = V.flatten()
         
         magnitude = np.sqrt(u**2 + v**2)
-        magnitude_normalized = magnitude/max(np.max(magnitude),1e-12)
+        magnitude_normalized = magnitude/max(np.max(magnitude, initial=0),1e-12)
 
         angle = np.arctan2(v, u)
         direction = np.array([np.cos(angle), np.sin(angle)]).T
@@ -292,6 +311,7 @@ def plot_vector_field_plotly(
         X, Y = np.meshgrid(x, y, indexing='ij')
 
         X, Y, U, V = tool_add_spacing_2d(X,Y,vector_field[0],vector_field[1],spacing)
+        X, Y, U, V = _remove_nan_arrows(X, Y, U, V)
 
         u = U.flatten()
         v = V.flatten()
@@ -299,9 +319,9 @@ def plot_vector_field_plotly(
         magnitude = np.sqrt(u**2 + v**2)
 
         ax['vmin'] = kwargs.get('vmin', 0)
-        ax['vmax'] = kwargs.get('vmax', np.max(magnitude))
+        ax['vmax'] = kwargs.get('vmax', np.max(magnitude, initial=0))
 
-        magnitude_max = max(np.max(magnitude),1e-12)
+        magnitude_max = max(np.max(magnitude, initial=0),1e-12)
         magnitude_normalized = magnitude/magnitude_max
 
         angle = np.arctan2(v, u)
@@ -354,8 +374,9 @@ def plot_vector_field_plotly(
         W[:,:,0] = vector_field[2]
 
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
+        X,Y,Z,U,V,W = _remove_nan_arrows(X,Y,Z,U,V,W)
 
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2))
+        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2), initial=0)
 
         ax['vmin'] = kwargs.get('vmin', 0)
         ax['vmax'] = kwargs.get('vmax', np.max(max_vector))
@@ -419,9 +440,10 @@ def plot_vector_field_plotly(
 
         # Add spacing
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
+        X,Y,Z,U,V,W = _remove_nan_arrows(X,Y,Z,U,V,W)
 
         # Normalize the vectors
-        max_vector = np.max(np.sqrt(U ** 2))
+        max_vector = np.max(np.sqrt(U ** 2), initial=0)
 
         ax['vmin'] = kwargs.get('vmin', 0)
         ax['vmax'] = kwargs.get('vmax', np.max(max_vector))
@@ -472,9 +494,10 @@ def plot_vector_field_plotly(
 
         # Add spacing
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
+        X,Y,Z,U,V,W = _remove_nan_arrows(X,Y,Z,U,V,W)
 
         # Normalize the vectors
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2))
+        max_vector = np.max(np.sqrt(U ** 2 + V ** 2), initial=0)
 
         ax['vmin'] = kwargs.get('vmin', 0)
         ax['vmax'] = kwargs.get('vmax', np.max(max_vector))
@@ -527,8 +550,9 @@ def plot_vector_field_plotly(
         W = vector_field[2]
 
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
+        X,Y,Z,U,V,W = _remove_nan_arrows(X,Y,Z,U,V,W)
 
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2))
+        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2), initial=0)
         ax['vmin'] = kwargs.get('vmin', 0)
         ax['vmax'] = kwargs.get('vmax', np.max(max_vector))
 

@@ -119,7 +119,7 @@ def plot_vector_field_in_plane_both_plot_libs(
         W_verts = np.zeros(U_verts.shape)
 
     # Normalize the vectors
-    max_vector = np.max(np.sqrt(U_verts ** 2 + V_verts ** 2 + W_verts ** 2))
+    max_vector = np.nanmax(np.sqrt(U_verts ** 2 + V_verts ** 2 + W_verts ** 2))
     U_verts = U_verts / max_vector
     V_verts = V_verts / max_vector
     W_verts = W_verts / max_vector
@@ -161,6 +161,11 @@ def plot_vector_field_in_plane_both_plot_libs(
     U_verts = U_verts[::spacing]
     V_verts = V_verts[::spacing]
     W_verts = W_verts[::spacing]
+
+    # Remove the arrows that have a nan component
+    valid = ~np.isnan(U_verts + V_verts + W_verts)
+    x, y, z = x[valid], y[valid], z[valid]
+    U_verts, V_verts, W_verts = U_verts[valid], V_verts[valid], W_verts[valid]
 
     if plot_lib == "plotly":
 
