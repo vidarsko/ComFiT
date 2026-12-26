@@ -6,7 +6,8 @@ if TYPE_CHECKING:
 import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 import numpy as np
-from skimage.measure import marching_cubes
+
+from comfit.tool.tool_calc_isosurface import tool_calc_isosurface
 
 def plot_surface_matplotlib(
         self: 'BaseSystem',
@@ -42,7 +43,9 @@ def plot_surface_matplotlib(
     opacity = kwargs.get('opacity', 0.5)
     color = kwargs.get('color', 'b')
 
-    verts, faces, _, _ = marching_cubes(field, value)
+    verts, faces = tool_calc_isosurface(field, value)
+    if len(faces) == 0:
+        return ax
 
     # Extract coordinates
     x = kwargs.get('x', self.x/self.a0).flatten()

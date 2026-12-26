@@ -6,10 +6,11 @@ if TYPE_CHECKING:
 
 # Standard library imports
 import numpy as np
-from skimage.measure import marching_cubes
 import scipy as sp
 
 import plotly.graph_objects as go
+
+from comfit.tool.tool_calc_isosurface import tool_calc_isosurface
 
 
 def plot_surface_plotly(
@@ -50,7 +51,7 @@ def plot_surface_plotly(
 
     customdata = None
 
-    verts, faces, _, _ = marching_cubes(field, value)
+    verts, faces = tool_calc_isosurface(field, value)
 
     # Next to nan values, marching_cubes returns vertices that are nan. Remove their faces.
     faces = faces[~np.isnan(verts[faces]).any(axis=(1, 2))]

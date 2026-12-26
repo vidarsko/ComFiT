@@ -211,6 +211,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- In 3D, `plot_field` with matplotlib, and `plot_complex_field` with `plot_method='phase_angle'` in both
+  libraries, crashed if the field or phase was constant except for rounding errors.
 - `plot_nodes` with matplotlib and without `ax` cleared the current figure, or the one given by `fig`. Now it
   makes a new figure, or adds new axes to the given one, like the other plotting functions.
 - With matplotlib, giving `ax` without `fig` made an extra, empty figure and returned it. Now the figure that

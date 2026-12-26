@@ -171,5 +171,20 @@ class TestPlotField(unittest.TestCase):
     fig, ax = bs.plot_nodes(nodes)
     self.assertNotIn('velocity', [trace.name for trace in fig.data])
 
+  def test_constant_field_with_rounding_errors_3D(self):
+    """There is no surface to draw, but the plot must not crash"""
+    for plot_lib in ['matplotlib', 'plotly']:
+      bs = cf.BaseSystem(3, xRes=9, yRes=9, zRes=9, plot_lib=plot_lib)
+      noise = 1e-15*np.random.default_rng(0).normal(size=bs.dims)
+
+      with self.subTest(plot_lib=plot_lib, function='plot_field'):
+        bs.plot_field(1 + noise)
+        bs.plot_field(1 + noise, number_of_layers=3)
+
+      for angle in [np.pi/3, 2*np.pi/3, np.pi]:
+        with self.subTest(plot_lib=plot_lib, function='plot_complex_field', angle=angle):
+          bs.plot_complex_field(np.exp(1j*(angle + noise)), plot_method='phase_angle')
+
+
 if __name__ == '__main__':
   unittest.main()

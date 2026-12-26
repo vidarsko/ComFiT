@@ -6,6 +6,7 @@ from .tool_set_plot_axis_properties_matplotlib import tool_set_plot_axis_propert
 from .tool_set_plot_axis_properties_plotly import tool_set_plot_axis_properties_plotly
 
 from .tool_complete_field import tool_complete_field
+from .tool_calc_isosurface import tool_calc_isosurface
 
 from .tool_add_spacing_2d import tool_add_spacing_2d
 from .tool_add_spacing_3d import tool_add_spacing_3d
