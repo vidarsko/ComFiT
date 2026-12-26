@@ -54,6 +54,9 @@ def plot_complex_field_plotly(
     kwargs['colormap'] = kwargs.get('colormap', 'angle') # Override the default colormap with 'angle'
     complex_field, fig, ax, kwargs = self.plot_prepare(complex_field, field_type = 'complex', **kwargs)
 
+    # The opacity is given by the modulus of the field
+    kwargs.pop('opacity', None)
+
     # Kewyord arguments
     kwargs['colorbar'] = kwargs.get('colorbar', True)
 
@@ -323,7 +326,7 @@ def plot_complex_field_plotly(
                     mesh, shadow_meshes = plot_surface_plotly(self,
                                             field_to_plot,
                                             value=angle,
-                                            alpha=rho,
+                                            opacity=rho,
                                             color=plt_colormap_object((angle + np.pi) / (2 * np.pi)), 
                                             plt_colormap_object=plt_colormap_object,
                                             **kwargs
@@ -342,7 +345,7 @@ def plot_complex_field_plotly(
                 mesh, shadow_meshes = plot_surface_plotly(self,
                                             field_to_plot,
                                             value=np.pi,
-                                            alpha=rho,
+                                            opacity=rho,
                                             color=plt_colormap_object((np.pi + np.pi) / (2 * np.pi)), 
                                             plt_colormap_object=plt_colormap_object,
                                             **kwargs
@@ -359,7 +362,7 @@ def plot_complex_field_plotly(
                 mesh, shadow_meshes = plot_surface_plotly(self, 
                                         field=rho, 
                                         value=phase_blob_threshold*np.nanmax(rho), 
-                                        alpha=1,
+                                        opacity=1,
                                         color=complex_field,
                                         plt_colormap_object=plt_colormap_object,
                                           **kwargs)

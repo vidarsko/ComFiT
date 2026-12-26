@@ -134,7 +134,7 @@ def plot_field_plotly(
 
         # Keyword arguments particular to the 3D case
         number_of_layers = kwargs.get('number_of_layers', 1)
-        alpha = kwargs.get('alpha', 0.5)
+        opacity = kwargs.get('opacity', 0.5)
 
         if 'layer_values' in kwargs:
             layer_values = np.concatenate([[-np.inf], kwargs['layer_values'], [np.inf]])
@@ -165,7 +165,7 @@ def plot_field_plotly(
                                   'field: '+f'{layer_value:.2e}',
                     name='',
                     surface=dict(count=3),  # Ensuring only one surface is shown
-                    opacity=alpha,
+                    opacity=opacity,
                     scene=ax['sceneN'],
                 )
 

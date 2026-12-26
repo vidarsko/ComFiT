@@ -65,7 +65,7 @@ $$
 | `colorbar` | Boolean parameter indicating whether or not to plot the colorbar | `True` (if applicable) |
 | `colormap` | String specifying the colormap to be used | Varies |
 | `grid` | Boolean parameter indicating whether or not to plot the axes grid | `False` |
-| `opacity` | The opacity of the plot (only sometimes relevant) | 1 |
+| `opacity` | The opacity of the plot, from 0 (transparent) to 1. Only relevant for `plot_field` in two and three dimensions. | 1 if `dim` $=2$, 0.5 if `dim` $=3$ |
 | `plot_shadows` | Boolean parameter indicating whether or not to plot the shadows of the objects. Only applicable for `plot_complex_field`. | `True` |
 | `fig` | `plotly` or `matplotlib` figure handle | None |
 | `ax` | `matplotlib` axis handle or dictionary with subplot properties | None |
@@ -77,7 +77,6 @@ $$
 | `zticklabels` | List of labels for the ticks on the z-axis | None |
 | `cticks` | List of ticks on the colorbar | None |
 | `cticklabels` | List of labels for the ticks on the colorbar | None |
-| `alpha` | The alpha value of the plot | 0.5 |
 | `spacing` | The spacing between the arrows in a vector field plot | Varies |
 | `x` | A custom 1D x-coordinate array with the same shape as `bs.x`. | `bs.x` |
 | `y` | A custom 1D y-coordinate array with the same shape as `bs.y`. | `bs.y` |

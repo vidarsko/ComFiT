@@ -16,7 +16,7 @@ def plot_surface_plotly(
         self: 'BaseSystem',
         field: np.ndarray,
         value: float,
-        alpha: float = 0.5,
+        opacity: float = 0.5,
         color: str = 'b',
         plt_colormap_object: Any = None,
         hovertemplate: str = None,
@@ -33,8 +33,8 @@ def plot_surface_plotly(
         3D array containing the field values
     value : float
         Isosurface value
-    alpha : float, optional
-        Transparency value. Defaults to 0.5.
+    opacity : float or np.ndarray, optional
+        Opacity of the surface. If an array is given, the opacity follows its values. Defaults to 0.5.
     color : str, optional
         Surface color. Defaults to 'b'.
     hovertemplate : str
@@ -103,17 +103,17 @@ def plot_surface_plotly(
         colors = ['rgba({},{},{},{})'.format(*c) for c in (255*colors).astype(int)]
         color = None
 
-    elif isinstance(alpha,np.ndarray):
+    elif isinstance(opacity,np.ndarray):
 
-        alpha_max = np.max(alpha)
-        alpha_min = np.min(alpha)
+        value_max = np.max(opacity)
+        value_min = np.min(opacity)
 
         max_opacity = 0.9
 
-        if (alpha_max - alpha_min)<1e-6:
-            alpha = max_opacity*np.ones_like(alpha)
+        if (value_max - value_min)<1e-6:
+            opacity = max_opacity*np.ones_like(opacity)
         else:
-            alpha = max_opacity*(alpha - alpha_min) / (alpha_max - alpha_min)
+            opacity = max_opacity*(opacity - value_min) / (value_max - value_min)
 
         x, y, z = np.mgrid[0:field.shape[0], 0:field.shape[1], 0:field.shape[2]]
         points = np.c_[x.ravel(), y.ravel(), z.ravel()]
@@ -121,7 +121,7 @@ def plot_surface_plotly(
         interpolation_method = kwargs.get('interpolation_method', 'linear')
         valid_centroids = ~np.isnan(centroids).any(axis=1)
         rho_normalized_faces = np.full(centroids.shape[0], np.nan)
-        rho_normalized_faces[valid_centroids] = sp.interpolate.griddata(points, alpha.ravel(), centroids[valid_centroids], method='nearest')
+        rho_normalized_faces[valid_centroids] = sp.interpolate.griddata(points, opacity.ravel(), centroids[valid_centroids], method='nearest')
 
         colors =   ['rgba({},{},{},{})'.format(*(np.array([
                     (255*color[0]).astype(int),
@@ -136,11 +136,11 @@ def plot_surface_plotly(
                         'amplitude: %{customdata:.2e}<br>' + \
                         'phase: '+ f'{value/np.pi:.2f} π '
         
-        customdata = alpha_min + rho_normalized_faces*(alpha_max-alpha_min)
+        customdata = value_min + rho_normalized_faces*(value_max-value_min)
 
         color = 'rgba({},{},{},{})'.format(*(255*np.array(color)).astype(int)) 
         # color = None
-        alpha = None
+        opacity = None
 
     else:
 
@@ -187,7 +187,7 @@ def plot_surface_plotly(
                 facecolor=colors,  # Set color for each face
                 color=color,
                 showscale=False,
-                opacity=alpha,
+                opacity=opacity,
                 hovertemplate=hovertemplate,
                 customdata=customdata,
                 name='',

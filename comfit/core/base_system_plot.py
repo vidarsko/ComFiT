@@ -50,6 +50,11 @@ from skimage.measure import marching_cubes
 
 import time
 
+def _raise_if_alpha_is_given(kwargs: Dict) -> None:
+    """Tell users of the old keyword `alpha` to use `opacity`, since unknown keywords are ignored."""
+    if 'alpha' in kwargs:
+        raise TypeError("The plotting functions do not take the keyword 'alpha'. Use 'opacity' instead.")
+
 class BaseSystemPlot:
     """Plotting methods for the base system class"""
 
@@ -74,6 +79,8 @@ class BaseSystemPlot:
             Tuple containing the field, figure (plotly or matplotlib), 
             axis (plotly or matplotlib) and keyword arguments for plotting.
         """
+
+        _raise_if_alpha_is_given(kwargs)
 
         plot_lib = kwargs.get('plot_lib', self.plot_lib)
         
@@ -615,6 +622,8 @@ class BaseSystemPlot:
         See the corresponding plot_nodes_plotly or plot_nodes_matplotlib function
         in the Auxiliary Plot Functions documentation for further details.
         """
+
+        _raise_if_alpha_is_given(kwargs)
 
         plot_lib = kwargs.get('plot_lib', self.plot_lib)
 

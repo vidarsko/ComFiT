@@ -181,11 +181,11 @@ def plot_complex_field_matplotlib(
                 field_to_plot[rho_normalized < 0.01] = float('nan')
 
                 if np.nanmin(field_to_plot) < angle < np.nanmax(field_to_plot):
-                    #TODO: make alpha a keyword argument (Vidar 11.03.24)
+                    #TODO: make opacity a keyword argument (Vidar 11.03.24)
                     plot_surface_matplotlib(self, field=field_to_plot, 
                                         value=angle, 
                                         color=colormap((angle + np.pi) / (2 * np.pi)), 
-                                        alpha=0.5,
+                                        opacity=0.5,
                                         ax=ax)
 
             theta = np.mod(theta, 2 * np.pi)
@@ -196,11 +196,11 @@ def plot_complex_field_matplotlib(
             field_to_plot[rho_normalized < 0.01] = float('nan')
 
             if np.nanmin(field_to_plot) < np.pi < np.nanmax(field_to_plot):
-                #TODO: make alpha a keyword argument (Vidar 11.03.24)
+                #TODO: make opacity a keyword argument (Vidar 11.03.24)
                 plot_surface_matplotlib(self, field=field_to_plot, 
                                         value=np.pi, 
                                         color=colormap(0), 
-                                        alpha=0.5,
+                                        opacity=0.5,
                                         ax=ax)
         
         elif plot_method == 'phase_blob':

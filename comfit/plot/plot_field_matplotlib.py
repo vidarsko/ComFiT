@@ -100,7 +100,8 @@ def plot_field_matplotlib(
         if X is None or Y is None:
             X, Y = np.meshgrid(x, y, indexing='ij')
 
-        pcm = ax.pcolormesh(X , Y , field, shading='gouraud', cmap=colormap)
+        pcm = ax.pcolormesh(X , Y , field, shading='gouraud', cmap=colormap,
+                            alpha=kwargs.get('opacity', 1))
 
         xlim = [xmin, xmax-dx]
         ylim = [ymin, ymax-dy]
@@ -176,7 +177,7 @@ def plot_field_matplotlib(
             
         # Keyword arguments particular to the 3D case
         number_of_layers = kwargs.get('number_of_layers', 1)
-        alpha = kwargs.get('alpha', 0.5)
+        opacity = kwargs.get('opacity', 0.5)
 
         vmin = kwargs['vmin']
         vmax = kwargs['vmax']
@@ -193,7 +194,7 @@ def plot_field_matplotlib(
             plot_surface_matplotlib(self, field=field, 
                                     value=layer_values[1], 
                                     color=kwargs['colormap_object']((layer_values[1]-vmin) / (vmax-vmin)), 
-                                    alpha=alpha,
+                                    opacity=opacity,
                                     ax=ax)
 
         for layer_value in layer_values[2:-1]:
@@ -201,7 +202,7 @@ def plot_field_matplotlib(
                 plot_surface_matplotlib(self, field=field, 
                                         value=layer_value, 
                                         color=kwargs['colormap_object']((layer_value-vmin) / (vmax-vmin)), 
-                                        alpha=alpha,
+                                        opacity=opacity,
                                         ax=ax)
 
         if kwargs['colorbar']:

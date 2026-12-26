@@ -25,8 +25,8 @@ def plot_surface_matplotlib(
             Isosurface value
         ax : matplotlib.axes.Axes, optional
             Axes to plot on. Defaults to current axes.
-        alpha : float, optional
-            Transparency value. Defaults to 0.5.
+        opacity : float, optional
+            Opacity of the surface. Defaults to 0.5.
         color : str, optional
             Surface color. Defaults to 'b'.
 
@@ -39,7 +39,7 @@ def plot_surface_matplotlib(
     value = kwargs['value']
     ax = kwargs.get('ax', plt.gca())
     
-    alpha = kwargs.get('alpha', 0.5)
+    opacity = kwargs.get('opacity', 0.5)
     color = kwargs.get('color', 'b')
 
     verts, faces, _, _ = marching_cubes(field, value)
@@ -60,6 +60,6 @@ def plot_surface_matplotlib(
     ax.plot_trisurf(x[0]+verts[:, 0]*dx, 
                     y[0]+verts[:, 1]*dy, 
                     faces, 
-                    z[0]+verts[:, 2]*dz, alpha=alpha, color=color)
+                    z[0]+verts[:, 2]*dz, alpha=opacity, color=color)
 
     return ax

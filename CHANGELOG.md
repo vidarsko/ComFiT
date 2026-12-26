@@ -80,6 +80,10 @@ too large/risky for this pass).
   arguments, and fixed `calc_g_matrix`'s `Returns` docstring (said "The disclination density",
   copy-pasted from a neighboring function; now says "The g matrix"). Recorded the general
   descriptive-parameter-naming rule this implies in `docs/Conventions.md`.
+- Plotting functions: the keyword `alpha` is replaced by `opacity`, which did the same in other cases (#57).
+  `opacity` now works for `plot_field` in both 2D and 3D, with both plotly and matplotlib, with the default
+  values 1 and 0.5 as before. `alpha` raises an error that points to `opacity`. The corresponding argument of
+  `plot_surface_matplotlib` is renamed as well.
 
 ### Changed (breaking)
 
