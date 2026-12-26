@@ -176,8 +176,8 @@ def plot_vector_field_in_plane_both_plot_libs(
 
         if not kwargs['field_is_nan']:
             fig.add_trace(go.Cone(  x=x.flatten(), 
-                                    y=x.flatten(), 
-                                    z=y.flatten(), 
+                                    y=y.flatten(), 
+                                    z=z.flatten(), 
                                     u=U_verts.flatten(), 
                                     v=V_verts.flatten(), 
                                     w=W_verts.flatten(), 

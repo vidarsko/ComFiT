@@ -17,6 +17,33 @@ class TestPlotVectorField(unittest.TestCase):
         import matplotlib.pyplot as plt
         plt.close('all')
 
+    def test_arrows_are_in_the_plane(self):
+        """The arrows lie in the given plane, and show the field at their position."""
+        bs = cf.BaseSystem(3, xlim=[0, 10], ylim=[20, 34], zlim=[50, 70], xRes=11, yRes=15, zRes=21, plot_lib='plotly')
+        position = np.array([5.2, 27.3, 60.4])
+        field = np.array([bs.x + 0*bs.y + 0*bs.z, 0*bs.x + bs.y + 0*bs.z, 0*bs.x + 0*bs.y + bs.z])
+
+        for normal_vector in [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 2, 3]]:
+            with self.subTest(normal_vector=normal_vector):
+                fig, ax = bs.plot_vector_field_in_plane(field, position=position, normal_vector=normal_vector, spacing=1,
+                                                        vx_scale=1, vy_scale=1, vz_scale=1)
+                arrows = fig.data[0]
+                points = np.array([arrows.x, arrows.y, arrows.z])
+                self.assertGreater(points.shape[1], 50)
+                np.testing.assert_allclose(np.dot(normal_vector, points - position[:, None]), 0, atol=1e-3)
+
+                # The field is the position itself, normalized by its largest length and
+                # taken from the nearest grid point
+                shown = np.array([arrows.u, arrows.v, arrows.w])
+                shown = shown*ax['vmax']
+                self.assertLess(np.max(np.abs(shown - points)), 1)
+
+                fig, ax = bs.plot_vector_field_in_plane(field, position=position, normal_vector=normal_vector, spacing=1,
+                                                        plot_lib='matplotlib')
+                # The first segments are the shafts, which end at the position of the arrow
+                shafts = ax.collections[0]._segments3d[:points.shape[1]]
+                np.testing.assert_allclose(np.array([shaft[1] for shaft in shafts]).T, points, atol=1e-3)
+
     def test_all_matplotlib(self):
         plot_lib = 'matplotlib'
 

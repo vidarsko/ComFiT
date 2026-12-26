@@ -191,6 +191,9 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `plot_vector_field_in_plane` drew the arrows in the wrong place. `position` and `normal_vector` were
+  swapped, so a given plane was not the one that was plotted. With plotly, the x and y coordinates were
+  also used as y and z.
 - Vector and complex fields with some `nan` values can be plotted (#60). They either crashed
   `plot_vector_field` and `plot_complex_field`, or made the whole plot blank. Arrows and points with
   `nan` values are now left out, also in the `_in_plane` versions. `plot_complex_field` with matplotlib

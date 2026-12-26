@@ -584,7 +584,8 @@ class BaseSystemPlot:
             raise NotImplementedError("Fourier space vector field plot in plane not implemented.")
 
 
-        return plot_vector_field_in_plane_both_plot_libs(self, vector_field, normal_vector, position, spacing, **kwargs)
+        return plot_vector_field_in_plane_both_plot_libs(
+            self, vector_field, position=position, normal_vector=normal_vector, spacing=spacing, **kwargs)
 
     def plot_nodes(
             self: 'BaseSystemPlot', 
