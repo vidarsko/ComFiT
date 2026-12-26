@@ -70,6 +70,43 @@ class TestPlotVectorField(unittest.TestCase):
                         self.assertAlmostEqual(np.ptp(coordinate), 100)
                         self.assertAlmostEqual(np.ptp(axis.range), 100)
 
+    def test_2d_system_three_components_plotly_arrows(self):
+        """The arrows have the right direction and color, also in systems that are not square."""
+        for xRes, yRes in [(31, 31), (61, 21)]:
+            with self.subTest(xRes=xRes, yRes=yRes):
+                bs = cf.BaseSystem(2, xRes=xRes, yRes=yRes, plot_lib='plotly')
+                bs.a0 = 2
+                field = 3*np.array([np.cos(bs.x/8)*np.ones(bs.dims), np.sin(bs.x/8)*np.cos(bs.y/8), np.sin(bs.x/8)*np.sin(bs.y/8)])
+                fig, ax = bs.plot_vector_field(field, spacing=5)
+                arrows, extent = fig.data[:2]
+
+                # The components are drawn unscaled
+                np.testing.assert_allclose(np.array([arrows.u, arrows.v, arrows.w]), field[:, ::5, ::5].reshape(3, -1))
+                np.testing.assert_allclose(arrows.customdata[:, 3], 3)
+                self.assertEqual(arrows.cmin, 0)
+                self.assertAlmostEqual(arrows.cmax, 3)
+
+                # The data have the same extent in all directions
+                self.assertEqual(extent.scene, arrows.scene)
+                for coordinate in [extent.x, extent.y, extent.z]:
+                    self.assertAlmostEqual(np.ptp(coordinate), (max(xRes, yRes) - 1)/2)
+
+                # The same length is as long along each axis, and no arrow is at the limits
+                scene = fig.layout[ax['sceneN']]
+                self.assertEqual(scene.aspectmode, 'manual')
+                ratios = [np.ptp(axis.range)/scene.aspectratio[name] for name, axis in
+                          [('x', scene.xaxis), ('y', scene.yaxis), ('z', scene.zaxis)]]
+                np.testing.assert_allclose(ratios, ratios[0], rtol=0.02)
+                for positions, axis in [(arrows.x, scene.xaxis), (arrows.y, scene.yaxis)]:
+                    self.assertLess(axis.range[0], np.min(positions))
+                    self.assertGreater(axis.range[1], np.max(positions))
+
+    def test_2d_system_three_components_plotly_custom_limits(self):
+        """Limits given by the user are kept."""
+        bs = cf.BaseSystem(2, xRes=11, yRes=11, plot_lib='plotly')
+        fig, ax = bs.plot_vector_field(np.ones([3] + bs.dims), zlim=[-2, 3])
+        self.assertEqual(tuple(fig.layout[ax['sceneN']].zaxis.range), (-2, 3))
+
     def test_1d_system_plotly_custom_limits(self):
         """Limits given by the user are kept."""
         bs = cf.BaseSystem(1, xRes=11, plot_lib='plotly')

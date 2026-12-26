@@ -37,6 +37,82 @@ def _remove_nan_arrows(*arrays: np.ndarray) -> Tuple[np.ndarray, ...]:
     valid = ~np.any([np.isnan(array) for array in arrays], axis=0)
     return tuple(array[valid] for array in arrays)
 
+def _add_arrows(fig, ax, X, Y, Z, U, V, W, vx_scale, vy_scale, vz_scale, colormap_object, sizeref):
+    """Add arrows colored by their length to a 3D plot.
+
+    Parameters
+    ----------
+    fig : go.Figure
+        The figure to add the arrows to.
+    ax : dict
+        The axes dictionary, with the color limits 'vmin' and 'vmax'.
+    X, Y, Z : np.ndarray
+        The positions of the arrows.
+    U, V, W : np.ndarray
+        The components of the vectors, shown in the hover text.
+    vx_scale, vy_scale, vz_scale : float
+        Factors multiplying the components of the drawn arrows.
+    colormap_object : Any
+        The plotly colorscale.
+    sizeref : float
+        The size of the arrows relative to the spacing between them.
+
+    Returns
+    -------
+    None
+        Adds a trace to the figure.
+    """
+    lengths = np.sqrt(U**2 + V**2 + W**2)
+    fig.add_trace(go.Cone(x=X.flatten(),
+                            y=Y.flatten(),
+                            z=Z.flatten(),
+                            u=vx_scale*U.flatten(),
+                            v=vy_scale*V.flatten(),
+                            w=vz_scale*W.flatten(),
+                            colorscale=colormap_object,
+                            cmin=ax['vmin'],
+                            cmax=ax['vmax'],
+                            sizemode='scaled',
+                            sizeref=sizeref,
+                            showscale=False,
+                            scene=ax['sceneN'],
+                            hovertemplate='<b>x:</b> %{x:.1f} a₀ <br>' +
+                                        '<b>y:</b> %{y:.1f} a₀ <br>' +
+                                        '<b>ux:</b> %{customdata[0]:.2f} <br>' +
+                                        '<b>uy:</b> %{customdata[1]:.2f} <br>' +
+                                        '<b>uz:</b> %{customdata[2]:.2f} <br>' +
+                                        '<b>|u|:</b> %{customdata[3]:.2f}<extra></extra>',
+                            customdata=np.stack((U.flatten(), V.flatten(), W.flatten(), lengths.flatten()), axis=-1)))
+
+def _add_invisible_corners(fig, ax, xlim, ylim, zlim):
+    """Add invisible points that give the data an extent along each axis of a 3D plot.
+
+    Plotly scales the components of the arrows by the extent of the data along each axis,
+    which fails when all the arrows are on a line or in a plane.
+
+    Parameters
+    ----------
+    fig : go.Figure
+        The figure to add the points to.
+    ax : dict
+        The axes dictionary.
+    xlim, ylim, zlim : list
+        The first and last value along each axis.
+
+    Returns
+    -------
+    None
+        Adds a trace to the figure.
+    """
+    fig.add_trace(go.Scatter3d(x=xlim,
+                            y=ylim,
+                            z=zlim,
+                            mode='markers',
+                            marker=dict(opacity=0),
+                            hoverinfo='skip',
+                            showlegend=False,
+                            scene=ax['sceneN']))
+
 def plot_vector_field_plotly(
         self: 'BaseSystem',
         vector_field: Union[np.ndarray, List],
@@ -152,37 +228,8 @@ def plot_vector_field_plotly(
             vy_scale = kwargs.get('vy_scale', 1)
             vz_scale = kwargs.get('vz_scale', 1)
 
-            fig.add_trace(go.Cone(x=X.flatten(),
-                                    y=Y.flatten(),
-                                    z=Z.flatten(),
-                                    u=vx_scale*U.flatten(),
-                                    v=vy_scale*V.flatten(),
-                                    w=vz_scale*W.flatten(),
-                                    colorscale=kwargs['colormap_object'],
-                                    cmin=ax['vmin'],
-                                    cmax=ax['vmax'],
-                                    sizemode='scaled',
-                                    sizeref=2,
-                                    showscale=False,
-                                    scene=ax['sceneN'],
-                                    hovertemplate='<b>x:</b> %{x:.1f} a₀ <br>' +
-                                                '<b>ux:</b> %{customdata[0]:.2f} <br>' +
-                                                '<b>uy:</b> %{customdata[1]:.2f} <br>' +
-                                                '<b>uz:</b> %{customdata[2]:.2f} <br>' +
-                                                '<b>|u|:</b> %{customdata[3]:.2f}<extra></extra>',
-                                    customdata=np.stack((U.flatten(), V.flatten(), W.flatten(),
-                                                        np.sqrt(U**2 + V**2 + W**2).flatten()), axis=-1)))
-
-            # Plotly scales the components of the cones by the extent of the data along each axis.
-            # Invisible points give the y- and z-axis an extent.
-            fig.add_trace(go.Scatter3d(x=[x[0], x[-1]],
-                                    y=[-half_width, half_width],
-                                    z=[-half_width, half_width],
-                                    mode='markers',
-                                    marker=dict(opacity=0),
-                                    hoverinfo='skip',
-                                    showlegend=False,
-                                    scene=ax['sceneN']))
+            _add_arrows(fig, ax, X, Y, Z, U, V, W, vx_scale, vy_scale, vz_scale, kwargs['colormap_object'], sizeref=2)
+            _add_invisible_corners(fig, ax, [x[0], x[-1]], [-half_width, half_width], [-half_width, half_width])
 
     ###############################################################
     ########### DIMENSION: 2 - VECTOR-DIMENSION: 1 ################
@@ -327,52 +374,40 @@ def plot_vector_field_plotly(
         X,Y,Z,U,V,W = tool_add_spacing_3d(X,Y,Z,U,V,W,spacing)
         X,Y,Z,U,V,W = _remove_nan_arrows(X,Y,Z,U,V,W)
 
-        max_vector = np.max(np.sqrt(U ** 2 + V ** 2 + W ** 2), initial=0)
-
         ax['vmin'] = kwargs.get('vmin', 0)
-        ax['vmax'] = kwargs.get('vmax', np.max(max_vector))
+        ax['vmax'] = kwargs.get('vmax', np.max(np.sqrt(U**2 + V**2 + W**2), initial=0))
 
-        # Normalizing
-        U = U / max_vector
-        V = V / max_vector
-        W = W / max_vector
-        
-        # Scale factors
-        vx_scale = kwargs.get('vx_scale', 2*spacing*self.size_x/max_vector)
-        vy_scale = kwargs.get('vy_scale', 2*spacing*self.size_y/max_vector)
-        vz_scale = kwargs.get('vz_scale', spacing)
+        # All the arrows are at z=0, and the values on the z-axis have no meaning.
+        widths = [x[-1] - x[0], y[-1] - y[0]]
+        limits_are_given = any(axis+limit in kwargs for axis in 'xyz' for limit in ['lim', 'min', 'max'])
+        if not {'zlim', 'zmin', 'zmax'} & kwargs.keys():
+            kwargs['zlim'] = [-min(widths)/2, min(widths)/2]
+            kwargs['zticks'] = kwargs.get('zticks', [])
 
-        # Scaling
-        U = vx_scale*U
-        V = vy_scale*V
-        W = vz_scale*W
+        # The same length is as long along each axis, so that the arrows point in the right direction
+        if not limits_are_given:
+            # Arrows exactly at the limits would be partly cut away
+            margin = 1e-3*max(widths)
+            kwargs['xlim'] = self.a0*np.array([x[0] - margin, x[-1] + margin])
+            kwargs['ylim'] = self.a0*np.array([y[0] - margin, y[-1] + margin])
+
+            aspect = np.array([*widths, min(widths)])
+            aspect = aspect/np.prod(aspect)**(1/3)
+            fig.update_layout({ax['sceneN']: dict(aspectmode='manual',
+                                                  aspectratio=dict(zip('xyz', aspect)))})
 
         if not kwargs['field_is_nan']:
-            fig.add_trace(go.Cone(x=X.flatten(), 
-                                y=Y.flatten(), 
-                                z=Z.flatten(), 
-                                u=U.flatten(), 
-                                v=V.flatten(), 
-                                w=W.flatten(), 
-                                colorscale=kwargs['colormap_object'], 
-                                sizemode='scaled', 
-                                sizeref=1, 
-                                showscale=False,
-                                scene=ax['sceneN'],
-                                hovertemplate='<b>x:</b> %{x:.1f} a₀ <br>' +
-                                                '<b>y:</b> %{y:.1f} a₀ <br>' +
-                                                '<b>z:</b> %{z:.1f} a₀ <br>' +
-                                                '<b>ux:</b> %{u:.1f} <br>' +
-                                                '<b>uy:</b> %{v:.1f} <br>' +
-                                                '<b>uz:</b> %{w:.1f} <br>' +
-                                                '<b>|u|:</b> %{customdata:.1f}<extra></extra>',
-                                                customdata=np.sqrt(U**2 + V**2 + W**2).flatten()))
+            # Scale factors
+            vx_scale = kwargs.get('vx_scale', 1)
+            vy_scale = kwargs.get('vy_scale', 1)
+            vz_scale = kwargs.get('vz_scale', 1)
 
-
+            _add_arrows(fig, ax, X, Y, Z, U, V, W, vx_scale, vy_scale, vz_scale, kwargs['colormap_object'], sizeref=1)
+            # The colors are only right if the data have the same extent along each axis
+            corners = np.array([-1, 1])*max(widths)/2
+            _add_invisible_corners(fig, ax, (x[0] + x[-1])/2 + corners, (y[0] + y[-1])/2 + corners, corners)
 
         kwargs['axis_equal'] = False
-        kwargs['zlim'] = [-spacing,spacing]
-
 
     ###############################################################
     ########### DIMENSION: 3 - VECTOR-DIMENSION: 1 ################

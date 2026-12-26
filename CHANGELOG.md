@@ -191,6 +191,9 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `plot_vector_field` with plotly drew nearly invisible arrows for vector fields with three components in 2D
+  systems. The arrows now show the direction and the colors the length, also in systems that are not square,
+  the hover text gives the actual components, and `zlim` can be set.
 - `plot_vector_field` with plotly drew vector fields with two or three components in 1D systems as
   overlapping spikes or nearly invisible dots. The arrows now show the direction and the colors the length,
   and the hover text gives the actual components. (#50)

@@ -626,8 +626,8 @@ V = vy_scale*V
 W = vz_scale*W
 ```
 
-With `plotly`, a one-dimensional system with $n=2$ or $n=3$ is an exception: the arrows show the directions of the vectors, and the colors show their lengths.
-The y- and z-axes then have no values, and the scale factors multiply the components directly.
+With `plotly`, the cases `dim=1` with $n=2$ or $n=3$, and `dim=2` with $n=3$, are exceptions: the arrows show the directions of the vectors, and the colors show their lengths.
+The axes normal to the system then have no values, and the scale factors multiply the components directly.
 
 The following table summarizes the behavior of the `plot_vector_field` function.
 
