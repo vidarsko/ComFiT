@@ -1,10 +1,21 @@
+from typing import TYPE_CHECKING, Any, List, Tuple, Union
+
+if TYPE_CHECKING:
+    from comfit.core.base_system import BaseSystem
+
 import numpy as np
 import matplotlib.pyplot as plt
 from comfit.tool.tool_colormap import tool_colormap
 from comfit.tool.tool_complete_field import tool_complete_field
 from comfit.tool.tool_set_plot_axis_properties_matplotlib import tool_set_plot_axis_properties_matplotlib
 
-def plot_field_velocity_and_director_matplotlib(self, field, velocity, director, **kwargs):
+def plot_field_velocity_and_director_matplotlib(
+        self: 'BaseSystem',
+        field: np.ndarray,
+        velocity: np.ndarray,
+        director: Union[List[np.ndarray], np.ndarray],
+        **kwargs: Any
+        ) -> Tuple[plt.Figure, plt.Axes]:
     """Plot the fields, velocity, and director field in 2 dimensions
 
     Parameters

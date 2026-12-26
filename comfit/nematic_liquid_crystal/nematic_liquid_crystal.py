@@ -1,9 +1,13 @@
+from typing import Any, Dict, List, Optional, Tuple, Union
+
 import numpy
 import numpy as np
+from numpy.typing import ArrayLike
 from comfit.core.base_system import BaseSystem
 import scipy as sp
 from tqdm import tqdm
 import matplotlib.pyplot as plt
+import plotly.graph_objects as go
 
 from comfit.plot.plot_nodes_plotly import plot_nodes_plotly
 
@@ -23,7 +27,7 @@ from matplotlib.colors import Normalize
 
 class NematicLiquidCrystal(BaseSystem):
 
-    def __init__(self, dim, **kwargs):
+    def __init__(self, dim: int, **kwargs: Any) -> None:
         """Initializes a system to simulate a (active) nematic liquid crystal
 
         Parameters
@@ -69,7 +73,7 @@ class NematicLiquidCrystal(BaseSystem):
         for key, value in kwargs.items():
             setattr(self, key, value)
 
-    def __str__(self):
+    def __str__(self) -> str:
         """Output a string representation of the system.
 
         Returns
@@ -80,7 +84,7 @@ class NematicLiquidCrystal(BaseSystem):
         return "NematicLiquidCrystal"
 
     # Initial condition
-    def conf_initial_condition_ordered(self, noise_strength=0.01):
+    def conf_initial_condition_ordered(self, noise_strength: float = 0.01) -> None:
         """Configures the system with the nematogens pointing in the x-direction in 2D and in the z-direction in 3D
         with some random noise in the angle.
 
@@ -141,7 +145,11 @@ class NematicLiquidCrystal(BaseSystem):
         else:
             raise Exception("This dimension is not included for the moment")
 
-    def conf_insert_disclination_dipole(self, dipole_vector=None, dipole_position=None):
+    def conf_insert_disclination_dipole(
+            self,
+            dipole_vector: Optional[ArrayLike] = None,
+            dipole_position: Optional[ArrayLike] = None
+            ) -> None:
         """Sets the initial condition for a disclination dipole configuration in a 2-dimensional system.
 
         Returns
@@ -171,7 +179,11 @@ class NematicLiquidCrystal(BaseSystem):
         self.Q[1] = np.imag(psi)
         self.Q_f = sp.fft.fft2(self.Q)
 
-    def conf_initial_disclination_lines(self, position1=None,position2 = None):
+    def conf_initial_disclination_lines(
+            self,
+            position1: Optional[ArrayLike] = None,
+            position2: Optional[ArrayLike] = None
+            ) -> None:
         """Sets the initial condition for a disclination line in a 3-dimensional system.
 
         The dislocation is parallel to the z-axis
@@ -221,7 +233,7 @@ class NematicLiquidCrystal(BaseSystem):
 
 
 
-    def conf_active_channel(self,width = None,interface_width=7):
+    def conf_active_channel(self, width: Optional[float] = None, interface_width: float = 7) -> None:
         """Configures the activity to zero everywhere except for inside a channel of width "width"
 
         Parameters
@@ -247,7 +259,7 @@ class NematicLiquidCrystal(BaseSystem):
             raise Exception("The active channel is only permitted in two dimensions")
 
     ## calculations related to the flow field
-    def conf_velocity(self,Q):
+    def conf_velocity(self, Q: np.ndarray) -> None:
         '''
         Updates the velocity and its fourier transform given a nematic field Q.
 
@@ -269,7 +281,7 @@ class NematicLiquidCrystal(BaseSystem):
 
         self.u = np.real(sp.fft.ifftn(self.u_f, axes=(range(-self.dim, 0))))
 
-    def calc_active_force_f(self,Q):
+    def calc_active_force_f(self, Q: np.ndarray) -> np.ndarray:
         '''Function that calculates the active force in Fourier space.
 
         Parameters
@@ -287,7 +299,7 @@ class NematicLiquidCrystal(BaseSystem):
             F_af.append(sum(1j*self.k[i]*sp.fft.fftn(self.alpha *self.get_component_from_symmetric_traceless_tensor(Q,j,i),axes=(range(-self.dim, 0)) ) for i in range(self.dim)))
         return np.array(F_af)
 
-    def calc_passive_force_f(self,Q):
+    def calc_passive_force_f(self, Q: np.ndarray) -> np.ndarray:
         '''Calculates the passive force in Fourier space
 
         Parameters
@@ -306,7 +318,7 @@ class NematicLiquidCrystal(BaseSystem):
             F_pf.append(sum(1j * self.k[i] *Pi_f[j][i] for i in range(self.dim)))
         return numpy.array(F_pf)
 
-    def calc_passive_stress_f(self,Q):
+    def calc_passive_stress_f(self, Q: np.ndarray) -> np.ndarray:
         """Calculates the passive stress in Fourier space
 
         Parameters
@@ -374,7 +386,7 @@ class NematicLiquidCrystal(BaseSystem):
                     stress[i][j] = self.get_component_from_symmetric_traceless_tensor(Ericksen,i,j) + self.get_component_from_antisymmetric_tensor(Antisym_QH,i,j)
             return sp.fft.fftn(stress, axes=(range(-self.dim, 0)) )
 
-    def calc_trace_Q2(self,Q):
+    def calc_trace_Q2(self, Q: np.ndarray) -> np.ndarray:
 
         if self.dim == 2:
             return 2*( Q[0]**2 + Q[1]**2)
@@ -382,7 +394,7 @@ class NematicLiquidCrystal(BaseSystem):
             return 2 *(Q[0]**2 + Q[1]**2+ Q[2]**2+Q[3]**2 + Q[4]**2 + Q[0]*Q[3])
 
 
-    def calc_molecular_field(self,Q):
+    def calc_molecular_field(self, Q: np.ndarray) -> np.ndarray:
         """Finds the molecular field
 
         Parameters
@@ -414,7 +426,7 @@ class NematicLiquidCrystal(BaseSystem):
             return temp +self.A*self.B*Q -2*self.A*Q2*Q +C_term
 
 
-    def calc_pressure_f(self,F_af,F_pf):
+    def calc_pressure_f(self, F_af: np.ndarray, F_pf: np.ndarray) -> np.ndarray:
         '''Calculates the pressure in Fourier space. The zero mode is set to zero
 
         Parameters
@@ -434,7 +446,7 @@ class NematicLiquidCrystal(BaseSystem):
         return -(p_af + p_pf)/self.k2_press
 
     
-    def calc_gradient_pressure_f(self,p_f):
+    def calc_gradient_pressure_f(self, p_f: np.ndarray) -> np.ndarray:
         """Calculates the gradient of the pressure
 
         Parameters
@@ -452,7 +464,7 @@ class NematicLiquidCrystal(BaseSystem):
             grad_pf.append(1j*self.k[i]*p_f)
         return np.array(grad_pf)
 
-    def calc_vorticity_tensor(self):
+    def calc_vorticity_tensor(self) -> np.ndarray:
         """Calculates the vorticity tensor
 
         Returns
@@ -475,7 +487,7 @@ class NematicLiquidCrystal(BaseSystem):
                                             axes=range(-self.dim, 0)))
             return Omega
 
-    def calc_strain_rate_tensor_f(self):
+    def calc_strain_rate_tensor_f(self) -> np.ndarray:
         """
         Calculates the strainrate tensor
 
@@ -499,7 +511,7 @@ class NematicLiquidCrystal(BaseSystem):
         return E_f
 
     ## Calculation of non-linear evolution terms
-    def calc_nonlinear_evolution_function_f(self,Q,t):
+    def calc_nonlinear_evolution_function_f(self, Q: np.ndarray, t: float) -> np.ndarray:
         """Calculates the non-linear evolution function for the nematic
 
         Parameters
@@ -548,7 +560,7 @@ class NematicLiquidCrystal(BaseSystem):
         else:
             raise Exception("This dimension is not implemented at the moment")
 
-    def calc_nonlinear_evolution_term_no_flow_f(self,Q,t):
+    def calc_nonlinear_evolution_term_no_flow_f(self, Q: np.ndarray, t: float) -> np.ndarray:
         """Calculates the non-linear evolution function for the nematic without the flow field
 
         Parameters
@@ -577,7 +589,7 @@ class NematicLiquidCrystal(BaseSystem):
 
 
 ##### evolvers
-    def evolve_nematic(self, number_of_steps, method= 'ETD2RK'):
+    def evolve_nematic(self, number_of_steps: int, method: str = 'ETD2RK') -> None:
         '''Evolves the nematic system
 
         Parameters
@@ -610,7 +622,7 @@ class NematicLiquidCrystal(BaseSystem):
         self.Q = np.real(self.Q)
         self.conf_velocity(self.Q)
 
-    def evolve_nematic_no_flow(self,number_of_steps,method = 'ETD2RK'):
+    def evolve_nematic_no_flow(self, number_of_steps: int, method: str = 'ETD2RK') -> None:
         ''' Evolves the nematic system without the flow field
 
         Parameters
@@ -644,7 +656,7 @@ class NematicLiquidCrystal(BaseSystem):
 
 
     ## Disclination tracking
-    def calc_disclination_density(self):
+    def calc_disclination_density(self) -> np.ndarray:
         """
         Calculates the disclination density for the nematic. Note that in three dimension the disclination density is a tensor
 
@@ -664,7 +676,7 @@ class NematicLiquidCrystal(BaseSystem):
             # same ifftn calls repeatedly inside the sums below.
             Q_gradient = [np.real(self.ifft(1j*self.k[m]*self.Q_f)) for m in range(self.dim)]
 
-            def d(m, n, a):
+            def d(m: int, n: int, a: int) -> np.ndarray:
                 return self.get_component_from_symmetric_traceless_tensor(Q_gradient[m], n, a)
 
             D = np.zeros((self.dim,self.dim,self.xRes,self.yRes,self.zRes))
@@ -683,7 +695,7 @@ class NematicLiquidCrystal(BaseSystem):
             raise Exception("Only two and three dimensions are currently supported")
 
 
-    def calc_disclination_density_decoupled(self):
+    def calc_disclination_density_decoupled(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Calculates the decoupled disclination density in three dimensions.
 
         Returns
@@ -721,7 +733,7 @@ class NematicLiquidCrystal(BaseSystem):
             rho_trace = sum(rho[i,i] for i in range(self.dim))
             return omega, rotation_field, T, rho_trace
 
-    def calc_g_matrix(self,dt_Q):
+    def calc_g_matrix(self, dt_Q: np.ndarray) -> np.ndarray:
         """Calculates the matrix g, that is used to find the disclination velocity in 3D
 
                 Returns
@@ -740,7 +752,7 @@ class NematicLiquidCrystal(BaseSystem):
         return g
 
 
-    def calc_dt_psi(self,Q_prev,delta_t):
+    def calc_dt_psi(self, Q_prev: np.ndarray, delta_t: float) -> np.ndarray:
         """Calculates the time derivative of the order parameter as a complex field
 
         Parameters
@@ -759,7 +771,7 @@ class NematicLiquidCrystal(BaseSystem):
         dt_Q = (self.Q -Q_prev)/delta_t
         return dt_Q[0] + 1j*dt_Q[1]
 
-    def calc_equilibrium_S(self):
+    def calc_equilibrium_S(self) -> Union[float, np.ndarray]:
         '''Calculates the strength of nematic order S
 
         Returns
@@ -774,7 +786,7 @@ class NematicLiquidCrystal(BaseSystem):
             S0 = 1 / 8 * self.C / self.A + 1 / 2 * np.sqrt(self.C ** 2 / (16 * self.A ** 2) + 3 * self.B)
             return S0
 
-    def calc_order_and_director(self):
+    def calc_order_and_director(self) -> Tuple[np.ndarray, Union[List[np.ndarray], np.ndarray]]:
         """Calculates the amount of order (S) and the director field (n)
 
         Returns
@@ -802,7 +814,14 @@ class NematicLiquidCrystal(BaseSystem):
 
             return S, n
 
-    def calc_disclination_velocity_field(self, dt_Q, tangent_vector=None, rotation_vector=None, g_matrix=None, disclination_density_magnitude=None):
+    def calc_disclination_velocity_field(
+            self,
+            dt_Q: np.ndarray,
+            tangent_vector: Optional[np.ndarray] = None,
+            rotation_vector: Optional[np.ndarray] = None,
+            g_matrix: Optional[np.ndarray] = None,
+            disclination_density_magnitude: Optional[Union[float, np.ndarray]] = None
+            ) -> Union[List[np.ndarray], np.ndarray]:
         """
         Calculates the velocity field of the disclination in two dimensions
 
@@ -853,7 +872,7 @@ class NematicLiquidCrystal(BaseSystem):
                 return 2*dislocation_velocity/(normalization*disclination_density_magnitude)
 
 
-    def calc_disclination_polarization_field(self):
+    def calc_disclination_polarization_field(self) -> np.ndarray:
         """Calculates the polarization field of the disclination in two dimensions
 
         Returns
@@ -865,7 +884,12 @@ class NematicLiquidCrystal(BaseSystem):
         ey = np.real(sp.fft.ifftn(1j * self.k[0] * self.Q_f[1] - 1j * self.k[1] * self.Q_f[0]))
         return np.array([ex,ey])
 
-    def calc_disclination_nodes(self, dt_Q=None,polarization = None,charge_tolerance=0.1):
+    def calc_disclination_nodes(
+            self,
+            dt_Q: Optional[np.ndarray] = None,
+            polarization: Optional[np.ndarray] = None,
+            charge_tolerance: float = 0.1
+            ) -> List[Dict[str, Any]]:
         """Calculates the positions and charges of disclination nodes based on the disclination density.
 
         Parameters
@@ -957,7 +981,13 @@ class NematicLiquidCrystal(BaseSystem):
 
         return disclination_nodes
 
-    def plot_field_velocity_and_director(self, field, velocity, director, **kwargs):
+    def plot_field_velocity_and_director(
+            self,
+            field: np.ndarray,
+            velocity: np.ndarray,
+            director: Union[List[np.ndarray], np.ndarray],
+            **kwargs: Any
+            ) -> Union[go.Figure, Tuple[plt.Figure, plt.Axes]]:
         if self.plot_lib == 'plotly':
             return plot_field_velocity_and_director_plotly(self, field, velocity, director, **kwargs)
         elif self.plot_lib == 'matplotlib':

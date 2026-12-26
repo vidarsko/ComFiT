@@ -1,3 +1,8 @@
+from typing import TYPE_CHECKING, Any, List, Union
+
+if TYPE_CHECKING:
+    from comfit.core.base_system import BaseSystem
+
 import numpy as np
 import plotly.graph_objects as go
 import plotly.figure_factory as ff
@@ -8,7 +13,13 @@ from comfit.tool.tool_add_spacing_2d import tool_add_spacing_2d
 from comfit.plot.plot_field_plotly import plot_field_plotly
 
 
-def plot_field_velocity_and_director_plotly(self, field, velocity, director, **kwargs):
+def plot_field_velocity_and_director_plotly(
+        self: 'BaseSystem',
+        field: np.ndarray,
+        velocity: np.ndarray,
+        director: Union[List[np.ndarray], np.ndarray],
+        **kwargs: Any
+        ) -> go.Figure:
     """Plot the fields, velocity, and director field in 2 dimensions using Plotly.
 
     Parameters
