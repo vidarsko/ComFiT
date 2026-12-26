@@ -55,6 +55,8 @@ def plot_complex_field_in_plane_matplotlib(
     if self.dim != 3:
         raise Exception("The plot in plane function is only defined for 3D fields.")
 
+    kwargs['colormap'] = kwargs.get('colormap', 'angle') # Override the default colormap with 'angle'
+
     complex_field, fig, ax, kwargs = self.plot_prepare(complex_field, field_type = 'complex', **kwargs)
 
     ax = tool_matplotlib_define_3d_plot_ax(fig, ax)

@@ -191,6 +191,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `plot_complex_field_in_plane` and `plot_angle_field_in_plane` with matplotlib used the `viridis` colormap
+  instead of the cyclic `angle` colormap, so that the angles -π and π had different colors.
 - With matplotlib, plotting in 3D axes that already had a plot removed the first plot. The plots are now drawn
   on top of each other, as in 2D and with plotly. Use `ax.clear()` to start again in the same axes.
 - `plot_vector_field` with matplotlib drew far too long arrows for vector fields with three components in 2D
