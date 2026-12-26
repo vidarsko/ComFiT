@@ -114,6 +114,42 @@ class TestBaseSystem(unittest.TestCase):
         # Check if angle is between -pi and pi
         assert np.all(angle_field >= -np.pi) and np.all(angle_field <= np.pi), "Expected angle field between -pi and pi"
 
+    def test_vortex_dipole_and_ring_are_placed_at_the_given_position(self):
+        """ Test that the defects are where the position says, also away from the middle of the grid """
+
+        def wrapped_difference(theta, axis):
+            return np.mod(np.roll(theta, -1, axis=axis) - theta + np.pi, 2*np.pi) - np.pi
+
+        def winding(theta, i, j):
+            """The winding number around each grid square in the ij-plane"""
+            di, dj = wrapped_difference(theta, i), wrapped_difference(theta, j)
+            return np.round((di + np.roll(dj, -1, axis=i) - np.roll(di, -1, axis=j) - dj)/(2*np.pi))
+
+        # The resolutions and grid spacings differ to detect mixed axes
+        bs = cf.BaseSystem(2, xRes=61, dx=1, yRes=81, dy=0.5)
+        for position in [bs.rmid, [40, 20], [18.3, 25.2]]:
+            with self.subTest(dipole_position=position):
+                theta = bs.calc_angle_field_vortex_dipole(dipole_vector=[10, 0], dipole_position=position)
+                charges = winding(theta, 0, 1)
+                for charge, side in [(-1, -1), (1, 1)]:
+                    index = np.argwhere(charges == charge)
+                    self.assertEqual(len(index), 1)
+                    self.assertAlmostEqual((index[0][0] + 0.5)*bs.dx, position[0] + side*5, delta=bs.dx)
+                    self.assertAlmostEqual((index[0][1] + 0.5)*bs.dy, position[1], delta=bs.dy)
+
+        bs = cf.BaseSystem(3, xRes=41, dx=1, yRes=45, dy=1, zRes=81, dz=0.5)
+        radius = 8
+        for position in [bs.rmid, [26, 22, 20], [14, 26, 15], [26.3, 28.2, 25.1]]:
+            with self.subTest(ring_position=position):
+                theta = bs.calc_angle_field_vortex_ring(position=position, radius=radius, normal_vector=[0, 0, 1])
+                # The points where the ring crosses grid squares in the xz- and yz-planes
+                points = np.vstack([(np.argwhere(winding(theta, i, 2) != 0) + offset)*np.array([bs.dx, bs.dy, bs.dz])
+                                    for i, offset in [(0, [0.5, 0, 0.5]), (1, [0, 0.5, 0.5])]])
+                self.assertGreater(len(points), 0)
+                distances = np.sqrt((points[:, 0] - position[0])**2 + (points[:, 1] - position[1])**2)
+                self.assertLess(np.max(abs(distances - radius)), 1)
+                self.assertLessEqual(np.max(abs(points[:, 2] - position[2])), bs.dz)
+
     def test_calc_angle_field_vortex_ring(self):
         """ Test calculation of angle field for vortex ring """
         

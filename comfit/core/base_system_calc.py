@@ -79,6 +79,13 @@ class BaseSystemCalc:
         if dipole_position is None:
             dipole_position = self.rmid
         
+        # The field is calculated with the dipole in the middle of the grid, where the filter below is
+        # centered, and is then moved an integer number of grid points to the desired position.
+        dipole_position = np.array(dipole_position)
+        Rx = round((self.rmid[0] - dipole_position[0]) / self.dx)
+        Ry = round((self.rmid[1] - dipole_position[1]) / self.dy)
+        dipole_position = dipole_position + np.array([Rx * self.dx, Ry * self.dy])
+
         theta = np.zeros(self.dims)
         theta += self.calc_angle_field_single_vortex(dipole_position - np.array(dipole_vector) / 2,
                                                             charge=-1)
@@ -99,9 +106,7 @@ class BaseSystemCalc:
         theta = np.angle(amp)
 
         # Roll the field so that the dipole center is at the desired position.
-        Rx = round((self.rmid[0] - dipole_position[0]) / self.dx)
         theta = np.roll(theta, -Rx, axis=0)
-        Ry = round((self.rmid[1] - dipole_position[1]) / self.dy)
         theta = np.roll(theta, -Ry, axis=1)
 
         return np.mod(theta + np.pi, 2 * np.pi) - np.pi
@@ -179,8 +184,14 @@ class BaseSystemCalc:
 
         # Add the vortices to the theta-field
         theta = 0
-        position = np.array(position)
 
+        # The field is calculated with the ring in the middle of the grid, where the filter below is
+        # centered, and is then moved an integer number of grid points to the desired position.
+        position = np.array(position)
+        Rx = round((self.rmid[0] - position[0]) / self.dx)
+        Ry = round((self.rmid[1] - position[1]) / self.dy)
+        Rz = round((self.rmid[2] - position[2]) / self.dz)
+        position = position + np.array([Rx * self.dx, Ry * self.dy, Rz * self.dz])
 
         m2 = n[0] * (X - position[0]) \
              + n[1] * (Y - position[1]) \
@@ -213,11 +224,8 @@ class BaseSystemCalc:
         theta = np.angle(amp)
 
         # Roll the field so that the ring center is at the desired position.
-        Rx = round((self.rmid[0] - position[0]) / self.dx)
         theta = np.roll(theta, -Rx, axis=0)
-        Ry = round((self.rmid[1] - position[1]) / self.dy)
         theta = np.roll(theta, -Ry, axis=1)
-        Rz = round((self.rmid[2] - position[2]) / self.dz)
         theta = np.roll(theta, -Rz, axis=2)
 
         return np.mod(theta + np.pi, 2 * np.pi) - np.pi

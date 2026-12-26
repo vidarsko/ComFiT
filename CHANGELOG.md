@@ -152,6 +152,11 @@ too large/risky for this pass).
 
 ### Fixed (numerical results change)
 
+- `BaseSystem.calc_angle_field_vortex_dipole` and `calc_angle_field_vortex_ring` placed the defects twice
+  as far from the middle of the grid as the given position, and could distort a ring placed off the middle.
+  This affects `conf_insert_vortex_dipole` and `conf_insert_vortex_ring` in `BoseEinsteinCondensate`,
+  the dipoles in `NematicLiquidCrystal`, and `calc_amplitudes_with_dislocation_dipole` and
+  `calc_amplitudes_with_dislocation_ring` in `PhaseFieldCrystal`. Positions in the middle are unaffected.
 - `BaseSystem.calc_defect_velocity_field` returned twice the true defect velocity in 2D (3D was
   correct). This affects the `velocity` of nodes from `BoseEinsteinCondensate.calc_vortex_nodes` and
   `NematicLiquidCrystal.calc_disclination_nodes` in 2D. Verified against a rigidly translated field.
