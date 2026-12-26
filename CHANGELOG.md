@@ -191,6 +191,8 @@ too large/risky for this pass).
 
 ### Fixed
 
+- `type_of_evolution` could not be passed to the 2D and 3D `PhaseFieldCrystal` constructors: they
+  raised `TypeError: got multiple values for keyword argument 'type_of_evolution'`.
 - `plot_field_velocity_and_director` with matplotlib raised `NameError` for the colormaps
   `bluewhitered` and `sunburst`. It now uses `tool_colormap`, like the other plot functions.
 - Removed two leftover debug `print` calls from `NematicLiquidCrystal.calc_disclination_nodes`, and

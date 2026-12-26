@@ -266,6 +266,27 @@ class TestPhaseFieldCrystal(unittest.TestCase):
                 unstrained.evolve_PFC(5, suppress_output=True)
                 self.assertTrue(np.all(np.isfinite(unstrained.psi)))
 
+    def test_phase_field_crystal_unconserved_init(self):
+        """Crystals with unconserved dynamics can be created, and start with the
+        mean density at which the chemical potential vanishes."""
+        systems = [
+            (cf.PhaseFieldCrystal2DTriangular, (1, 1)),
+            (cf.PhaseFieldCrystal2DSquare, (1, 1)),
+            (cf.PhaseFieldCrystal3DBodyCenteredCubic, (1, 1, 1)),
+            (cf.PhaseFieldCrystal3DFaceCenteredCubic, (1, 1, 1)),
+            (cf.PhaseFieldCrystal3DSimpleCubic, (1, 1, 1)),
+        ]
+        for crystal, unit_cells in systems:
+            with self.subTest(system=crystal.__name__):
+                pfc = crystal(*unit_cells, type_of_evolution='unconserved')
+                self.assertEqual(pfc.type_of_evolution, 'unconserved')
+
+                pfc.conf_PFC_from_amplitudes()
+                pfc.evolve_PFC(200, suppress_output=True)
+                self.assertLess(abs(np.mean(pfc.psi[0]) - pfc.psi0), 0.01)
+                _, chemical_potential = pfc.calc_PFC_free_energy_density_and_chemical_potential()
+                self.assertLess(np.max(np.abs(chemical_potential)), 1e-2)
+
     ## Stress and chemical potential tests
     # The unstrained crystals (|q| = 1) with proto amplitudes are used, so that the
     # expressions in Skogvoll et al., Phys. Rev. B 103, 224107 (2021) apply exactly.

@@ -98,7 +98,7 @@ class PhaseFieldCrystal3DSimpleCubic(PhaseFieldCrystal):
         if bool_strain_to_equilibrium:
             tool_print_in_color('Initiating a 3D simple cubic PFC model.', 'green')
             kwargs.pop('for_properties_calculation', None)
-            pfc = PhaseFieldCrystal3DSimpleCubic(1,1,1,for_properties_calculation=True, type_of_evolution=self.type_of_evolution, **kwargs)
+            pfc = PhaseFieldCrystal3DSimpleCubic(1,1,1,for_properties_calculation=True, **kwargs)
             final_strain, self.psi0, self.A, self.B, self.C, self.el_lambda, self.el_mu, self.el_gamma = pfc.calc_strained_amplitudes()     
         else:
             self.A = self.A_proto
