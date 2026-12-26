@@ -355,6 +355,9 @@ too large/risky for this pass).
 
 ### Documentation
 
+- The 2D active nematic tutorial is rewritten (#41): Every exercise now has a solution right after it, the
+  animation included. The velocity of the defects is found from a single time step. Before, ten steps were
+  used, which gave far too low velocities.
 - The hydrogen atom tutorial uses 100 points along each axis when the wave function evolves in the potential
   `-1/r`. With the default 101, one point was at the nucleus, and the wave function became `nan`.
 - `docs/ClassPhaseFieldCrystal.md`: the section on dislocation dipoles and loops now explains how
