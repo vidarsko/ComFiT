@@ -1265,7 +1265,7 @@ class PhaseFieldCrystal(BaseSystem):
         y : float, optional
             The y-coordinate of the dislocation. If None, uses system midpoint.
         dislocation_type : int, optional
-            The dislocation type to insert, default is 1.
+            The dislocation type to insert, default is 1. The Burgers vector is self.a[dislocation_type-1].
         
         Returns
         -------
@@ -1300,6 +1300,10 @@ class PhaseFieldCrystal(BaseSystem):
                                                 dislocation_type=1):
         """Insert a dislocation dipole in the system corresponding to dislocation type and its negative.
 
+        The first dislocation has the opposite Burgers vector of the dislocation type, and the second has
+        the Burgers vector of the dislocation type. The amplitudes are returned, and the PFC is not changed.
+        Use conf_PFC_from_amplitudes to set the PFC.
+
         Parameters
         ----------
         eta : array_like, optional
@@ -1313,7 +1317,7 @@ class PhaseFieldCrystal(BaseSystem):
         y2 : float, optional
             The y-coordinate of the second dislocation. If None, uses 1/2 of system height.
         dislocation_type : int, optional
-            The dislocation type to insert, default is 1.
+            The dislocation type to insert, default is 1. The Burgers vector is self.a[dislocation_type-1].
         
         Returns
         -------
@@ -1359,18 +1363,26 @@ class PhaseFieldCrystal(BaseSystem):
                                                 dislocation_type=1):
         """Insert a dislocation ring in the system corresponding to dislocation type.
 
+        The amplitudes are returned, and the PFC is not changed. Use conf_PFC_from_amplitudes to set the PFC.
+        To insert several rings, pass the result of one call as eta in the next.
+
+        With the Burgers vector of the dislocation type, the tangent vector of the ring goes clockwise when
+        the normal vector points towards the viewer. See https://comfitlib.com/ClassPhaseFieldCrystal/.
+
         Parameters
         ----------
         eta : array_like, optional
-            The amplitudes to insert the dislocation ring in. If None, uses default amplitudes.
+            The amplitudes to insert the dislocation ring in. If None, uses the equilibrium amplitudes.
         position : array_like, optional
-            The position of the dislocation ring. If None, uses system midpoint.
+            The center of the dislocation ring. If None, uses system midpoint.
         radius : float, optional
             The radius of the dislocation ring. If None, uses 1/3 of minimum system dimension.
+            A larger radius gives a warning, since the edges of the system affect the ring.
         normal_vector : array_like, optional
-            The normal vector of the dislocation ring, default is [0, 0, 1].
+            The normal vector of the plane of the dislocation ring, default is [0, 0, 1].
+            It does not need to be normalized.
         dislocation_type : int, optional
-            The dislocation type to insert, default is 1.
+            The dislocation type to insert, default is 1. The Burgers vector is self.a[dislocation_type-1].
 
         Returns
         -------

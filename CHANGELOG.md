@@ -333,6 +333,9 @@ too large/risky for this pass).
 
 ### Documentation
 
+- `docs/ClassPhaseFieldCrystal.md`: the section on dislocation dipoles and loops now explains how
+  dislocations are inserted, what `dislocation_type` means and how a ring is oriented, with an example
+  with two rings (#37). The docstrings are updated accordingly.
 - `docs/Plotting.md`: the keywords `plot_lib`, `axis_equal`, `size`, `number_of_layers`, `layer_values`,
   `plot_method` and `phase_blob_threshold` are added to the table, `Z`, which does not exist, is removed, and
   the use of `opacity` is described. The docstrings of the plotting functions now link to this page.

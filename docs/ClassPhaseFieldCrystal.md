@@ -1303,7 +1303,81 @@ The PFC class has a number of methods for generating initial conditions.
 
 ### Dislocation dipoles and loops
 
-The simplest setup for the PFC is to insert a dislocation dipole or dislocation loop.
+<!-- markdownlint-disable MD046 -->
+
+Dislocations are inserted by giving the phases of the amplitudes the right winding.
+A dislocation with Burgers vector $\mathbf b$ has the charges $s_n$ given in the [tables above](#dislocations), and the amplitudes are multiplied by
+
+$$
+\eta_n \rightarrow \eta_n e^{\mathfrak i s_n \theta(\mathbf r)},
+$$
+
+where $\theta(\mathbf r)$ is the [angle field](ClassBaseSystem.md#vortex-fields) of a vortex, a vortex dipole or a vortex ring.
+There is one function for each:
+
+| Function | Dimension | Inserts | Placed by |
+| -------- | --------- | ------- | --------- |
+| `calc_amplitudes_with_dislocation` | 2 | A single dislocation. It does not fit the periodic boundary conditions, so there will also be defects at the edges of the system. | `x`, `y` |
+| `calc_amplitudes_with_dislocation_dipole` | 2 | Two dislocations with opposite Burgers vectors, $-\mathbf b$ at $(x_1,y_1)$ and $\mathbf b$ at $(x_2,y_2)$ | `x1`, `y1`, `x2`, `y2` |
+| `calc_amplitudes_with_dislocation_ring` | 3 | A dislocation loop in the shape of a circle | `position`, `radius`, `normal_vector` |
+
+The functions have two arguments in common:
+
+- `dislocation_type` chooses the Burgers vector. Type $1$ is $\mathbf a^{(1)}$, type $2$ is $\mathbf a^{(2)}$ and so on, in the order of the tables above, so $\mathbf b$ is `pfc.a[dislocation_type-1]`.
+- `eta` is the amplitudes to insert the dislocation in. The default is the equilibrium amplitudes of a perfect crystal. To insert several dislocations, pass the result of one call as `eta` in the next.
+
+The functions return the amplitudes, but do not change the PFC. Use `conf_PFC_from_amplitudes` to do that, and evolve the PFC for a few time steps to let the dislocation cores relax.
+
+For a dislocation ring, `position` is the center of the ring, `radius` its radius and `normal_vector` the normal vector $\mathbf n$ of the plane it lies in, which does not need to be normalized.
+Positions and lengths are in the same units as `pfc.x`, so multiply by `pfc.a0` to give them in lattice constants.
+The orientation follows from $\mathbf n$: with Burgers vector $\mathbf b$, the tangent vector $\mathbf t$ of the ring goes clockwise when $\mathbf n$ points towards you, i.e., $\mathbf t = \hat{\mathbf r} \times \mathbf n$, where $\hat{\mathbf r}$ points outwards from the center of the ring.
+Flipping $\mathbf n$ therefore gives the opposite loop, just as flipping $\mathbf b$ does.
+The angle field is smoothed towards the edges of the system to fit the periodic boundary conditions, so the radius should be at most a third of the smallest system size, which is the default. A larger radius gives a warning.
+
+??? example "Example: Two dislocation rings"
+    This inserts two dislocation rings with different Burgers vectors in a bcc crystal, and plots the magnitude of the dislocation density tensor.
+
+    ```python
+    import comfit as cf
+    import numpy as np
+
+    pfc = cf.PhaseFieldCrystal3DBodyCenteredCubic(13, 13, 13)
+
+    offset = np.array([0, 0, 3*pfc.a0])
+
+    # The first ring, with Burgers vector pfc.a[0]
+    eta = pfc.calc_amplitudes_with_dislocation_ring(
+        position=pfc.rmid - offset,
+        radius=3*pfc.a0,
+        dislocation_type=1)
+
+    # Add a second, tilted ring with Burgers vector pfc.a[1]
+    eta = pfc.calc_amplitudes_with_dislocation_ring(
+        eta=eta,
+        position=pfc.rmid + offset,
+        radius=3*pfc.a0,
+        normal_vector=[1, 0, 1],
+        dislocation_type=2)
+
+    # Set the PFC and let the dislocation cores relax
+    pfc.conf_PFC_from_amplitudes(eta)
+    pfc.evolve_PFC(20)
+
+    # Plot the magnitude of the dislocation density tensor
+    alpha = pfc.calc_dislocation_density()
+    fig, ax = pfc.plot_field(np.sqrt(np.sum(np.array(alpha)**2, axis=(0, 1))),
+                             colorbar=False, opacity=1)
+    pfc.show(fig)
+    ```
+
+    This will produce the following image (here with `plot_lib='matplotlib'`).
+
+    ![Two dislocation rings in a bcc PFC](img/phase_field_crystal_dislocation_rings.png#only-light)
+    ![Two dislocation rings in a bcc PFC](img/phase_field_crystal_dislocation_rings-colorinverted.png#only-dark)
+
+    The Burgers vector and tangent vector at points along the rings can be found with `pfc.calc_dislocation_nodes()`.
+
+<!-- markdownlint-enable MD046 -->
 
 ### Polycrystal configurations
 <!-- markdownlint-disable MD046 -->
