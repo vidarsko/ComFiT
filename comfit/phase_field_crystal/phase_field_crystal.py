@@ -395,6 +395,26 @@ class PhaseFieldCrystal(BaseSystem):
             self.dV = self.dV*volume_factor
             self.volume = self.volume*volume_factor
 
+        # Updating the quantities derived from the coordinates, sizes and limits.
+        # Under shear, self.x, self.y and self.z keep the undistorted grid, and so do the midpoints.
+        self.xmid = self.x.flatten()[self.xmidi]
+        self.rmid = self.xmid
+        sizes = [self.size_x]
+        if self.dim > 1:
+            self.ymid = self.y.flatten()[self.ymidi]
+            self.rmid = [self.xmid, self.ymid]
+            sizes.append(self.size_y)
+        if self.dim > 2:
+            self.zmid = self.z.flatten()[self.zmidi]
+            self.rmid = [self.xmid, self.ymid, self.zmid]
+            sizes.append(self.size_z)
+
+        self.size_min = np.min(sizes)
+        self.size_max = np.max(sizes)
+
+        self.rmin = [self.xmin, self.ymin, self.zmin]
+        self.rmax = [self.xmax, self.ymax, self.zmax]
+
     def conf_strain_to_equilibrium(self):
         """Strain the PFC to equilibrium by adjusting the position variables and k-space variables.
         

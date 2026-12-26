@@ -189,6 +189,51 @@ class TestPhaseFieldCrystal(unittest.TestCase):
                         self.assertAlmostEqual(axis_max - axis_min, getattr(pfc, 'size_' + axis))
                         self.assertAlmostEqual(np.max(getattr(pfc, axis)), axis_max - getattr(pfc, 'd' + axis))
 
+    def test_phase_field_crystal_distortion_updates_midpoints_and_limits(self):
+        """The midpoints, rmin/rmax and size_min/size_max follow the grid when
+        the crystal is strained."""
+        systems = [
+            cf.PhaseFieldCrystal1DPeriodic(3),
+            cf.PhaseFieldCrystal2DTriangular(3, 2),
+            cf.PhaseFieldCrystal2DSquare(3, 3),
+            cf.PhaseFieldCrystal3DBodyCenteredCubic(1, 1, 1),
+            cf.PhaseFieldCrystal3DFaceCenteredCubic(1, 1, 1),
+            cf.PhaseFieldCrystal3DSimpleCubic(1, 1, 1),
+        ]
+        for pfc in systems:
+            for distort in [False, True]:
+                if distort:
+                    pfc.conf_apply_distortion(0.1)
+                with self.subTest(system=type(pfc).__name__, distort=distort):
+                    axes = 'xyz'[:pfc.dim]
+                    mid = [getattr(pfc, axis).flatten()[getattr(pfc, axis + 'midi')] for axis in axes]
+                    np.testing.assert_allclose([getattr(pfc, axis + 'mid') for axis in axes], mid)
+                    np.testing.assert_allclose(pfc.rmid, mid[0] if pfc.dim == 1 else mid)
+                    np.testing.assert_allclose(pfc.rmin, [pfc.xmin, pfc.ymin, pfc.zmin])
+                    np.testing.assert_allclose(pfc.rmax, [pfc.xmax, pfc.ymax, pfc.zmax])
+                    sizes = [getattr(pfc, 'size_' + axis) for axis in axes]
+                    self.assertAlmostEqual(pfc.size_min, min(sizes))
+                    self.assertAlmostEqual(pfc.size_max, max(sizes))
+
+    def test_phase_field_crystal_2d_triangular_dislocation_nodes_strained(self):
+        """Dislocations inserted in a strained crystal are found where they were
+        inserted (issue #45)."""
+        for strain in [0.05, [[0.1, 0], [0, 0.05]]]:
+            with self.subTest(strain=strain):
+                pfc = cf.PhaseFieldCrystal2DTriangular(30, 18)
+                pfc.conf_apply_distortion(strain, update_q_and_a_vectors=True)
+
+                x1, x2, y = pfc.xmax/3, 2*pfc.xmax/3, pfc.ymax/2
+                eta = pfc.calc_amplitudes_with_dislocation_dipole(
+                    x1=x1, y1=y, x2=x2, y2=y, dislocation_type=1)
+                pfc.conf_PFC_from_amplitudes(eta)
+
+                nodes = sorted(pfc.calc_dislocation_nodes(), key=lambda node: node['position'][0])
+                self.assertEqual(len(nodes), 2)
+                for node, x in zip(nodes, [x1, x2]):
+                    self.assertLess(abs(node['position'][0] - x), 2*pfc.dx)
+                    self.assertLess(abs(node['position'][1] - y), 2*pfc.dy)
+
     ## 2D square tests
 
     def test_phase_field_crystal_2d_square_initial_amplitudes(self):

@@ -172,6 +172,12 @@ too large/risky for this pass).
   and 3D, one grid spacing short of the period. They are now `xmin + size_x` and so on, as in
   `BaseSystem`. This affects every 2D and 3D PFC object, since the constructor strains the crystal to
   equilibrium. Features placed at fractions of `xmax` shift slightly. (#62)
+- `PhaseFieldCrystal.conf_apply_distortion` did not update `xmid`, `ymid`, `zmid`, `rmid`, `rmin`,
+  `rmax`, `size_min` and `size_max`. Defect positions are computed relative to the midpoint, so
+  `calc_dislocation_nodes` returned displaced positions in a strained crystal (about ten grid points
+  at 10 % strain in a 30 by 18 triangular crystal). Default positions, which use `rmid`, were off too.
+  The constructor's own equilibrium strain gave a smaller error in 2D and 3D, up to 0.8 grid spacings
+  for fcc. `calc_dislocation_nodes` still raises an exception for shear-distorted crystals. (#45)
 
 ### Fixed
 
