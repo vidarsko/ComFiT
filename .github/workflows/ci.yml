@@ -6,6 +6,11 @@ on:
       - main
 permissions:
   contents: write
+# Both jobs push to gh-pages, so only one run at a time. A run that has started is never cancelled,
+# since the library reference is missing from the site between the two jobs.
+concurrency:
+  group: deploy-docs
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest

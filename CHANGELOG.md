@@ -362,6 +362,8 @@ judged too large/risky for this pass) are kept as
 
 ### CI
 
+- The documentation (`ci.yml`) is deployed by one run at a time. Runs started close together could
+  push to `gh-pages` at the same time, and one of them then failed.
 - Added `workflow_dispatch` to all `tests_*.yml` workflows, so any of them can be run manually
   (Actions tab, or `gh workflow run`) regardless of their path filters — useful for changes in
   `comfit/core/` that can affect every model but only auto-trigger `tests_core.yml`.
