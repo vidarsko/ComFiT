@@ -370,6 +370,8 @@ judged too large/risky for this pass) are kept as
 
 ### Documentation
 
+- Moved the section on stochastic noise from `docs/ClassBaseSystem.md` to
+  [#59](https://github.com/vidarsko/ComFiT/issues/59), since the package has no solver for it.
 - The nematic liquid crystal page explains the tensor notation, such as $Q^2$ and $\text{Tr}(Q^2)$, and uses it
   throughout (#33). The formulas for the free energy, the $C$ term, the lower limit of `B` in 3D, the active
   channel and the $Q$ tensor of an initial state are corrected, and so are the names of two functions.

@@ -820,76 +820,6 @@ Tests are included in `test_base_system.py`, but for visual examination, here ar
 ![Testing of the evolution code in 3 dimensions](img/base_system_evolution_test_3D.gif#only-light)
 ![Testing of the evolution code in 3 dimensions](img/base_system_evolution_test_3D-colorinverted.gif#only-dark)
 
-## Stochastic noise
-Suppose that the equation
-
-$$
-\partial_t T = \omega(\nabla) T + N(T)
-$$
-
-has a noise term in the non-linear part $N = N_{ns} + f$.
-We can in that case still do the integration with the integrating factor and get the following equation in fourier space
-
-$$
-\tilde T(t+\Delta t) = e^{\tilde \omega \Delta t} \tilde T(t) +  e^{\tilde \omega \Delta t}\int_0^{\Delta t} d\tau e^{-\tilde\omega \tau}  \tilde N_{ns}(T, t+\tau)   +  e^{\tilde \omega \Delta t}\int_0^{\Delta t} d\tau e^{-\tilde\omega \tau}  \tilde f(t+\tau),
-$$
-
-The first of these integrals can be handled using one of the schemes described above,
-but the later needs some extra care.
-We will here give a short discussion how to handle this integra,
-while a more detailed discussion can be found in [^gallego2011predictor].
-We have in fourier space
-
-$$
-\tilde T_s =  e^{\tilde \omega \Delta t}\int_0^{\Delta t} d\tau e^{-\tilde\omega \tau}  \tilde f(\vec k,n\Delta t+\tau).
-$$
-
-with
-$$
-\tilde f = \int d\vec r e^{i\vec k \cdot \vec r} f(\vec r,n\Delta t+\tau)
-$$
-
-we therefore have to evaluate the following integrals
-
-$$
-\tilde T_s =  e^{\tilde \omega \Delta t}\int d\vec r \int_0^{\Delta t} d\tau e^{-\tilde\omega \tau} e^{i\vec k \cdot \vec r} f(\vec r,n\Delta t+\tau).
-$$
-
-The noise is assumed to have the zero mean and being delta correlated in time and space $\langle f(r,t)\rangle = 0$ and $\langle f(\vec r_1,t_1)f(\vec r_2,t_2) = \sigma^2 \delta(\vec r_1 -\vec r_2) \delta(t_1 -t_2)$.
-The mean of the integral is then $\langle T_s(t)\rangle = 0 $,
-while the variance is
-
-$$
-\langle \tilde T_s(t_1, t_2) \rangle =  e^{2\tilde \omega \Delta t}\int d\vec r_2 \int d\vec r_1 \int_0^{\Delta t} d\tau_1 \int_0^{\Delta t} d\tau_2 e^{-\tilde\omega \tau_2-\tilde\omega \tau_1} e^{i\vec k_1 \cdot \vec r_1+i\vec k_2 \cdot \vec r_2} \langle f(\vec r_1,n_1 \Delta t+\tau_1)f(\vec r_2,n_2 \Delta t +\tau_2) \rangle
-$$
-
-Using the correlations of $f$ we have
-
-$$
-\langle \tilde T_s(k_1,t_1)T(k_2, t_2) \rangle =  e^{2\tilde \omega \Delta t}\int d\vec r_2 \int d\vec r_1 \int_0^{\Delta t} d\tau_1 \int_0^{\Delta t} d\tau_2 e^{-\tilde\omega \tau_2-\tilde\omega \tau_1} e^{i\vec k_1 \cdot \vec r_1+i\vec k_2 \cdot \vec r_2} \sigma^2 \delta(\vec r_1 -\vec r_2)\delta( [n_1-n_2] \Delta t+\tau_1-\tau_2)
-$$
-
-Using the delta functions and noticing that $n_1 =n_2$ is the only option that is non-zero we get
-
-$$
-\langle \tilde T_s(k_2,t_1)T_s(k_2,t_2) \rangle =  \sigma^2e^{2\tilde \omega \Delta t}\int d\vec r   e^{i (\vec k_1 \cdot +\vec k_2) \cdot \vec r}  \int_0^{\Delta t} d\tau e^{-2\tilde\omega \tau}
-$$
-
-Performing the integral we find
-
-$$
-\langle \tilde T_s(k_1,t_1)T_s(k_2,t_2) \rangle =  \sigma^2e^{2\tilde \omega \Delta t}\delta(k_1 -k_2) \frac{1}{2\hat \omega} \left(1-e^{-2\tilde \omega \Delta t }\right)
-$$
-
-We can then evaluate the integral as [^gallego2011predictor]
-
-$$
-T_s(\vec k,t) = \sigma \tilde A(\vec k)\eta_{\vec k}\sqrt{ \frac{1}{2\hat \omega} \left(e^{2\tilde \omega \Delta t } -1 \right)},
-$$
-
-with $\eta_k$ being the fourier transform of a gaussian noise.
-$A(\vec k)$ is here a kernel which is added to control the injection scale of the noise.
-
 ## Algorithms for tracking defects
 
 To be written
@@ -904,5 +834,3 @@ substituted for python code using chatGPT.
 [^skogvollUnifiedFieldTheory2023]: Skogvoll, V., Rønning, J., Salvalaglio, M., & Angheluta, L. (2023). A unified field theory of topological defects and non-linear local excitations. Npj Computational Materials, 9(1), Article 1. [https://doi.org/10.1038/s41524-023-01077-6](https://doi.org/10.1038/s41524-023-01077-6)
 
 [^skogvollPhaseFieldCrystal2022]: Skogvoll, V., Angheluta, L., Skaugen, A., Salvalaglio, M., & Viñals, J. (2022). A phase field crystal theory of the kinematics of dislocation lines. Journal of the Mechanics and Physics of Solids, 166, 104932. https://doi.org/10.1016/j.jmps.2022.104932
-
-[^gallego2011predictor]: Gallego, R. (2011) Predictor-corrector pseudospectral methods for stochastic partial differential equations with additive white noise. Applied Mathematics and Computation, 218(7), 3905-3917
